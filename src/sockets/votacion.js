@@ -1,5 +1,8 @@
-// Eventos de votación por socket: "votar" (invitado, con ack), conteo en vivo en lotes (admin) y avisos a la TV.
+// Eventos de votación y ceremonia por socket: "votar" (invitado, con ack), conteo en vivo en lotes (admin)
+// y avisos a la TV (progreso, transiciones y pasos de la ceremonia).
 import { z } from 'zod';
+import { estadoCeremonia } from '../services/ceremonia.js';
+import { obtenerPosada } from '../services/posadas.js';
 import { conteoEnVivo, errorParaAck, votar } from '../services/votacion.js';
 import { sala } from './auth.js';
 import { limitador } from './handlers.js';
@@ -72,6 +75,20 @@ export function iniciarVotacionSockets(ctx) {
   eventos.on('categoria:transicion', (posadaId, { anterior, siguiente }) => {
     const datos = { anterior: resumenCategoria(anterior), siguienteId: siguiente?.id ?? null };
     for (const tipo of ['tv', 'admin', 'invitados']) io.to(sala(posadaId, tipo)).emit('categoria:transicion', datos);
+  });
+
+  // Ceremonia: el paso nuevo (ya resuelto) a todos; la TV lo anima, el snapshot que sigue solo lo confirma.
+  eventos.on('ceremonia:paso', (posadaId, direccion) => {
+    const p = obtenerPosada(ctx.db, posadaId);
+    if (!p) return;
+    const fotos = new Map(
+      ctx.db
+        .prepare('SELECT id, foto_archivo FROM invitados WHERE posada_id = ?')
+        .all(posadaId)
+        .map((i) => [i.id, i.foto_archivo ? `/media/${i.foto_archivo}` : null]),
+    );
+    const datos = { ...estadoCeremonia(ctx, p, fotos), direccion };
+    for (const tipo of ['tv', 'admin', 'invitados']) io.to(sala(posadaId, tipo)).emit('ceremonia:paso', datos);
   });
 
   const intervalo = setInterval(() => {

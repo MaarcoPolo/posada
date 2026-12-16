@@ -87,6 +87,7 @@ export function crearApp(ctx) {
     '/vendor/fonts/mountains-of-christmas',
     express.static(join(MODULOS, '@fontsource/mountains-of-christmas/files'), estatico),
   );
+  app.use('/vendor/confetti', express.static(join(MODULOS, 'canvas-confetti/dist'), estatico));
   app.use(express.static(PUBLIC, estatico));
 
   // Páginas

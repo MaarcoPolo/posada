@@ -4,13 +4,25 @@ import { avatar } from '../lib/avatar.js';
 import { cada, faseCategoria, formatoCuenta } from '../lib/cuenta.js';
 import { confirmar, h, ocupado, reemplazar, toast } from '../lib/dom.js';
 import { manejarError } from '../lib/sesion.js';
-import { textoTiempo } from './campos.js';
+import { segmentado, textoTiempo, valorSegmentado } from './campos.js';
 
 /** Barra con ancho por CSSOM (la CSP no permite atributos style). */
 function relleno(clase, fraccion) {
   const el = h('span', { class: clase });
   el.style.width = `${Math.round(Math.max(0, Math.min(1, fraccion)) * 100)}%`;
   return el;
+}
+
+const ORDINALES = { 1: '1.er', 2: '2.º', 3: '3.er' };
+
+/** Igual que etiquetaPaso del servidor: qué se ve en la TV. */
+function etiquetaPaso(paso) {
+  const quien = paso.ambito === 'general' ? '🏆 General' : `${paso.categoria?.emoji ?? ''} ${paso.categoria?.nombre ?? ''}`.trim();
+  if (paso.tipo === 'apertura') return '🎬 Apertura';
+  if (paso.tipo === 'intro') return paso.ambito === 'general' ? '🏆 Gran Ranking General' : `${quien} (presentación)`;
+  if (paso.tipo === 'grupo') return paso.desde === paso.hasta ? `${quien}: ${paso.desde}.º lugar` : `${quien}: lugares ${paso.desde}→${paso.hasta}`;
+  if (paso.tipo === 'podio') return `${quien}: ${ORDINALES[paso.posicion]} lugar`;
+  return '';
 }
 
 const MOTIVOS = { todos: 'votaron todos', tiempo: 'se acabó el tiempo', forzado: 'cierre forzado' };
@@ -244,19 +256,138 @@ export function pestanaEnVivo(panel, editor) {
 
   function pintar(forzar = false) {
     const estado = snap?.estado ?? editor.posada.estado;
-    const clave = JSON.stringify([estado, snap?.votacion, snap?.invitados, snap?.categorias, verConteo, lote?.generadoEn]);
+    const clave = JSON.stringify([estado, snap?.votacion, snap?.invitados, snap?.categorias, snap?.ceremonia, snap?.final, verConteo, lote?.generadoEn]);
     if (!forzar && clave === claveVista) return;
     claveVista = clave;
     if (estado === 'borrador' || estado === 'registro') reemplazar(contenido, ...vistaPreparacion());
     else if (estado === 'votacion' && snap) reemplazar(contenido, tarjetaActual(), tarjetaConteo(), listaCategorias());
-    else if (estado === 'ceremonia') {
-      reemplazar(contenido, h('section', { class: 'tarjeta mensaje-centro' }, h('p', { class: 'emoji-grande', text: '🏆' }), h('h2', { text: '¡Se acabó la votación!' }), h('p', { class: 'texto-suave', text: 'La ceremonia de premiación está lista.' })));
-    } else {
-      reemplazar(contenido, h('section', { class: 'tarjeta mensaje-centro' }, h('p', { class: 'emoji-grande', text: '🎄' }), h('h2', { text: '¡La posada terminó!' })));
-    }
+    else if (estado === 'ceremonia' && snap?.ceremonia) reemplazar(contenido, ...vistaCeremonia());
+    else if (estado === 'finalizada' && snap) reemplazar(contenido, ...vistaFinal());
+  }
+
+  // ---------- Ceremonia ----------
+
+  const autoCuenta = h('span', { class: 'texto-suave' });
+
+  function vistaCeremonia() {
+    const c = snap.ceremonia;
+    const ultimo = c.paso >= c.total - 1;
+    const anterior = boton('◀ Anterior', 'contorno', (b) => control('ceremonia_anterior', b));
+    anterior.disabled = c.paso === 0;
+    const siguiente = ultimo
+      ? boton('🎄 Finalizar posada', 'primario boton-grande', async (b) => {
+          const ok = await confirmar({
+            titulo: '¿Terminamos la posada? 🎄',
+            mensaje: 'La TV mostrará el resumen final y cada invitado verá sus premios en su celular.',
+            aceptar: '¡Finalizar!',
+          });
+          if (ok) await control('finalizar', b, '¡Feliz Navidad! 🎄');
+        })
+      : boton('Siguiente ▶', 'primario boton-grande', (b) => control('ceremonia_siguiente', b));
+
+    const segundos = segmentado(
+      'auto-segundos',
+      [5, 8, 12, 20].map((n) => ({ valor: n, texto: `${n} s` })),
+      [5, 8, 12, 20].includes(c.autoSegundos) ? c.autoSegundos : 8,
+      { etiqueta: 'Segundos entre pasos' },
+    );
+    const auto = h('input', { type: 'checkbox', checked: c.auto });
+    const enviarAuto = async () => {
+      try {
+        const r = await post(`/api/posadas/${id()}/control`, {
+          accion: 'ceremonia_auto',
+          activo: auto.checked,
+          segundos: Number(valorSegmentado(segundos)),
+        });
+        editor.actualizar(r.posada);
+      } catch (e) {
+        auto.checked = !auto.checked;
+        manejarError(e);
+      }
+    };
+    auto.addEventListener('change', enviarAuto);
+    segundos.addEventListener('change', () => auto.checked && enviarAuto());
+
+    return [
+      h(
+        'section',
+        { class: 'tarjeta actual' },
+        h('p', { class: 'texto-suave', text: `🏆 Ceremonia · paso ${c.paso + 1} de ${c.total}` }),
+        h('div', { class: 'progreso-admin' }, relleno('progreso-relleno', (c.paso + 1) / c.total)),
+        h('h2', { text: `En la TV: ${etiquetaPaso(c.actual)}` }),
+        resumenPaso(c.actual),
+        c.siguiente && h('p', { class: 'texto-suave', text: `Sigue: ${c.siguiente}` }),
+        h('div', { class: 'acciones-ceremonia' }, anterior, siguiente),
+      ),
+      h(
+        'section',
+        { class: 'tarjeta conteo' },
+        h('label', { class: 'interruptor' }, auto, h('span', { text: '⏯️ Modo automático (avanza solo)' })),
+        h('div', { class: 'campo' }, h('span', { text: 'Pausa entre pasos (además de la animación)' }), segundos),
+        c.auto && autoCuenta,
+      ),
+      !ultimo &&
+        h(
+          'details',
+          { class: 'tarjeta terminar-ya' },
+          h('summary', { text: '¿Terminar la ceremonia ya?' }),
+          h('p', { class: 'texto-suave', text: 'Se salta lo que falte y la TV muestra el resumen final con todos los ganadores.' }),
+          boton('🎄 Finalizar ahora', 'peligro', async (b) => {
+            const ok = await confirmar({ titulo: '¿Finalizar sin terminar la ceremonia?', mensaje: 'Ya no se podrá regresar.', aceptar: 'Finalizar', peligro: true });
+            if (ok) await control('finalizar', b);
+          }),
+        ),
+    ];
+  }
+
+  /** Lo que la TV muestra en este paso (nombres y votos ya revelados). */
+  function resumenPaso(paso) {
+    const lugares = paso.tipo === 'podio' ? paso.podio : paso.lugares;
+    if (!lugares?.length) return null;
+    return h(
+      'ol',
+      { class: 'barras resumen-paso' },
+      ...[...lugares]
+        .sort((a, b) => a.posicion - b.posicion)
+        .map((l) => h('li', {}, h('strong', { text: `#${l.posicion}` }), h('span', { class: 'barra-nombre', text: l.nombre }), h('span', { text: `${l.votos} ${l.votos === 1 ? 'voto' : 'votos'}` }))),
+    );
+  }
+
+  function vistaFinal() {
+    const f = snap.final;
+    return [
+      h(
+        'section',
+        { class: 'tarjeta mensaje-centro' },
+        h('p', { class: 'emoji-grande', text: '🎄' }),
+        h('h2', { text: '¡La posada terminó! ¡Feliz Navidad!' }),
+        h('p', { class: 'texto-suave', text: 'La TV muestra el resumen y cada invitado ve "Tus premios" en su celular.' }),
+      ),
+      f &&
+        h(
+          'section',
+          { class: 'tarjeta' },
+          f.campeones.length > 0 && h('h3', { text: `🏆 ${f.campeones.map((c) => c.nombre).join(' y ')}` }),
+          h(
+            'ol',
+            { class: 'lista-vivo' },
+            ...f.categorias.map(({ categoria, ganadores }) =>
+              h(
+                'li',
+                {},
+                h('span', { 'aria-hidden': 'true' }, categoria.emoji),
+                h('span', { class: 'cat-nombre', text: categoria.nombre }),
+                h('strong', { text: ganadores.map((g) => g.nombre).join(', ') || '—' }),
+              ),
+            ),
+          ),
+        ),
+    ];
   }
 
   function tic() {
+    const proximo = snap?.ceremonia?.auto && snap.ceremonia.proximoEn;
+    if (proximo) autoCuenta.textContent = `Avanza solo en ${Math.max(0, Math.ceil((proximo - editor.ahora()) / 1000))} s`;
     const v = snap?.votacion;
     if (!v) return;
     const ahora = editor.ahora();

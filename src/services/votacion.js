@@ -1,5 +1,6 @@
 // Votación: categorías en secuencia, votos definitivos y anónimos, cierre por quórum, tiempo o a mano.
 // El servidor es la fuente de verdad de estados y temporizadores. Las funciones de cierre son idempotentes.
+import { congelarCeremonia } from './ceremonia.js';
 import { conflicto, ErrorHttp, invalido, noEncontrado } from './errores.js';
 import { obtenerPosada } from './posadas.js';
 
@@ -57,7 +58,9 @@ function abrirSiguiente(ctx, posadaId, ahora) {
     .prepare("SELECT * FROM categorias WHERE posada_id = ? AND estado = 'pendiente' ORDER BY orden, id LIMIT 1")
     .get(posadaId);
   if (!siguiente) {
+    // Se acabaron las categorías: la ceremonia se calcula y se congela en la misma transacción.
     db.prepare("UPDATE posadas SET estado = 'ceremonia', actualizado_en = ? WHERE id = ?").run(ahora, posadaId);
+    congelarCeremonia(db, posadaId);
     return null;
   }
   const abierta = ahora + t.transicionMs;

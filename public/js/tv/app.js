@@ -4,7 +4,7 @@ import { mantenerDespierta } from '../lib/despierta.js';
 import { iniciarNieve } from '../lib/nieve.js';
 import { sfx } from '../lib/sfx.js';
 import { conectarPosada } from '../lib/socket.js';
-import { ESCENAS_EXTRA } from './escenas.js';
+import { CON_MUSICA, ESCENAS_EXTRA } from './escenas.js';
 import { escenaLobby } from './lobby.js';
 
 const slug = location.pathname.split('/')[2] ?? '';
@@ -16,6 +16,7 @@ iniciarNieve($('.nieve'), { densidad: 1.2 });
 const ESCENAS = { borrador: escenaLobby, registro: escenaLobby, ...ESCENAS_EXTRA };
 let escena = null;
 let tipo = null;
+let estadoActual = null;
 const ctx = { conexion: null };
 let sinAcceso = false; // tras "llave cambiada" o "posada borrada" el aviso ya no se reemplaza
 
@@ -47,7 +48,7 @@ btnSonido.addEventListener('click', () => {
 });
 btnMusica.addEventListener('click', () => {
   sfx.setMusica(!sfx.musicaActiva);
-  if (sfx.musicaActiva && (tipo === escenaLobby)) sfx.iniciarMusica();
+  if (sfx.musicaActiva && CON_MUSICA.has(estadoActual)) sfx.iniciarMusica();
   pintarControles();
 });
 pintarControles();
@@ -62,7 +63,7 @@ $('#btn-encender').addEventListener('click', async () => {
   } catch {
     /* sin pantalla completa */
   }
-  if (tipo === escenaLobby) sfx.iniciarMusica();
+  if (CON_MUSICA.has(estadoActual)) sfx.iniciarMusica();
 });
 
 // Doble clic: alternar pantalla completa.
@@ -81,6 +82,7 @@ if (!/^[a-z0-9]{10}$/.test(slug) || !key) {
     alEstado(snap) {
       document.documentElement.dataset.tema = snap.posada.tema;
       document.title = `📺 ${snap.posada.titulo}`;
+      estadoActual = snap.estado;
       const crear = ESCENAS[snap.estado];
       if (crear !== tipo) {
         escena?.destruir?.();

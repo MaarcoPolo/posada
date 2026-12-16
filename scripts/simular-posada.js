@@ -10,6 +10,7 @@
 //   --fotos             genera una selfie de colores para cada invitado (con sharp)
 //   --votar             inicia la votación y cada invitado vota al azar hasta terminar
 //   --lento             registra y vota con más pausa (para ver las animaciones en la TV)
+//   --ceremonia         al terminar la votación, corre la ceremonia en modo automático hasta el final
 //   --posada ID         usa una posada existente en vez de crear una
 //
 // El admin debe existir y ya haber cambiado su contraseña temporal.
@@ -26,6 +27,7 @@ const { values: opt } = parseArgs({
     fotos: { type: 'boolean', default: false },
     votar: { type: 'boolean', default: false },
     lento: { type: 'boolean', default: false },
+    ceremonia: { type: 'boolean', default: false },
     posada: { type: 'string' },
   },
 });
@@ -160,6 +162,17 @@ async function main() {
   await fin;
   console.log('🏆 Votación terminada: la posada está en ceremonia.');
   for (const s of sockets) s.close();
+
+  if (opt.ceremonia) {
+    await api('POST', `/api/posadas/${posada.id}/control`, { accion: 'ceremonia_auto', activo: true, segundos: opt.lento ? 8 : 3 });
+    console.log('🎬 Ceremonia en modo automático… (mírala en la TV)');
+    for (;;) {
+      await pausa(2000);
+      const { posada: p } = await api('GET', `/api/posadas/${posada.id}`);
+      if (p.estado === 'finalizada') break;
+    }
+    console.log('🎄 ¡Posada finalizada! Revisa "Tus premios" en un celular de invitado.');
+  }
 }
 
 main().catch((e) => {

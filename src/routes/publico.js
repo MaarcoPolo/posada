@@ -6,7 +6,8 @@ import { validar } from '../middleware/validate.js';
 import { subirFoto } from '../middleware/subidas.js';
 import * as s from '../schemas/invitados.js';
 import { obtenerWhatsappContacto } from '../services/configuracion.js';
-import { ErrorHttp, noEncontrado } from '../services/errores.js';
+import { misPremios } from '../services/ceremonia.js';
+import { conflicto, ErrorHttp, noEncontrado } from '../services/errores.js';
 import * as inv from '../services/invitados.js';
 import { obtenerPosadaPorSlug, posadaPublica, urlsPosada } from '../services/posadas.js';
 import { leerQrConfig, qrSvg } from '../services/qr.js';
@@ -98,6 +99,12 @@ export function rutasInvitado(ctx) {
 
   r.get('/:slug/yo', conSlug(), conToken, (req, res) => {
     res.json({ invitado: inv.invitadoPublico(req.invitado) });
+  });
+
+  // "Tus premios" del invitado (solo cuando la posada terminó).
+  r.get('/:slug/mis-premios', conSlug(), conToken, (req, res) => {
+    if (req.posada.estado !== 'finalizada') throw conflicto('Los premios se ven cuando termina la ceremonia 🏆', 'AUN_NO_TERMINA');
+    res.json(misPremios(req.posada, req.invitado.id));
   });
 
   r.post('/:slug/foto', conSlug(), conToken, subirFoto, async (req, res) => {

@@ -84,11 +84,23 @@ export const ACCIONES_CONTROL = [
   'forzar_cierre',
   'omitir_categoria',
   'agregar_tiempo',
+  'ceremonia_siguiente',
+  'ceremonia_anterior',
+  'finalizar',
 ];
 
-export const control = z.strictObject({
-  accion: z.enum(ACCIONES_CONTROL, { error: 'Acción desconocida' }),
-});
+export const control = z.discriminatedUnion(
+  'accion',
+  [
+    z.strictObject({
+      accion: z.literal('ceremonia_auto'),
+      activo: z.boolean(),
+      segundos: z.number().int().min(3).max(60).optional(),
+    }),
+    z.strictObject({ accion: z.enum(ACCIONES_CONTROL) }),
+  ],
+  { error: 'Acción desconocida' },
+);
 
 export const borrarPosada = z.strictObject({
   confirmacion: z.string().max(80),

@@ -4,6 +4,7 @@ import { cargarConfig } from './config.js';
 import { abrirDb } from './db/index.js';
 import { sembrarOwner } from './db/seed-owner.js';
 import { crearLogger } from './logger.js';
+import { recuperarCeremonias } from './services/ceremonia.js';
 import { recuperarTimers } from './services/votacion.js';
 import { iniciarSockets } from './sockets/index.js';
 
@@ -25,6 +26,8 @@ iniciarSockets(ctx, servidor);
 // Si el servidor se reinició a media votación, se reprograman los cierres (y se cierran los vencidos).
 const recuperadas = recuperarTimers(ctx);
 if (recuperadas) logger.info({ recuperadas }, 'Temporizadores de votación recuperados');
+const ceremonias = recuperarCeremonias(ctx);
+if (ceremonias) logger.info({ ceremonias }, 'Modo automático de ceremonias retomado');
 
 servidor.listen(config.puerto, () => {
   logger.info({ puerto: config.puerto, url: config.publicUrl, entorno: config.entorno }, '🎄 Los Premios de la Posada listos');

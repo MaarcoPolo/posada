@@ -2,6 +2,7 @@
 // Regla de privacidad: ningún snapshot de invitado ni de TV lleva conteos de votos ni quién votó por quién
 // antes de la ceremonia. El admin solo recibe conteos aparte (sala de conteo, en lotes).
 import { categoriaPublica, listarCategorias } from './categorias.js';
+import { estadoCeremonia, resumenFinal } from './ceremonia.js';
 import { listarInvitados } from './invitados.js';
 import { obtenerPosada, posadaPublica } from './posadas.js';
 
@@ -39,11 +40,13 @@ export function snapshotBase(ctx, posadaId) {
   const p = obtenerPosada(db, posadaId);
   if (!p) return null;
   const categorias = listarCategorias(db, p.id);
+  const invitados = listarInvitados(db, p.id).map(invitadoEnSnapshot);
+  const fotos = new Map(invitados.map((i) => [i.id, i.foto]));
   return {
     posadaId: p.id,
     posada: posadaPublica(ctx, p),
     estado: p.estado,
-    invitados: listarInvitados(db, p.id).map(invitadoEnSnapshot),
+    invitados,
     categorias: categorias.map((c) => ({
       id: c.id,
       nombre: c.nombre,
@@ -55,7 +58,8 @@ export function snapshotBase(ctx, posadaId) {
       cierreMotivo: c.cierre_motivo,
     })),
     votacion: estadoVotacion(db, p, categorias),
-    ceremonia: ctx.ceremonia?.snapshot?.(p) ?? null,
+    ceremonia: estadoCeremonia(ctx, p, fotos),
+    final: p.estado === 'finalizada' ? resumenFinal(p, fotos) : null,
   };
 }
 

@@ -1021,3 +1021,21 @@
   margin: 0;
   font-size: 3.5rem;
 }
+.acciones-ceremonia {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
+}
+.acciones-ceremonia .boton-grande {
+  justify-self: stretch;
+}
+.resumen-paso li {
+  grid-template-columns: 3rem 1fr auto;
+}
+.terminar-ya summary {
+  cursor: pointer;
+  font-weight: 800;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
