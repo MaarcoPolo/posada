@@ -1,5 +1,6 @@
-import { get, patch, post, put } from '../lib/api.js';
+import { del, get, patch, post, put } from '../lib/api.js';
 import { $, abrirDialogo, confirmar, copiar, fechaHora, h, iniciales, mostrarError, ocupado, toast } from '../lib/dom.js';
+import { ESTADOS, fechaLarga } from '../lib/formato.js';
 import { iniciarPanel, manejarError } from '../lib/sesion.js';
 import { enlaceWhatsapp } from '../lib/whatsapp.js';
 
@@ -255,6 +256,81 @@ async function alternarActivo(a) {
   }
 }
 
+// ---------- Posadas ----------
+
+const listaPosadas = h('div', { class: 'lista-tarjetas', 'aria-live': 'polite' });
+
+async function cargarPosadas() {
+  try {
+    const { posadas } = await get('/api/owner/posadas');
+    listaPosadas.replaceChildren(
+      ...(posadas.length
+        ? posadas.map(tarjetaPosada)
+        : [h('div', { class: 'vacio' }, h('span', { class: 'vacio-emoji', 'aria-hidden': 'true' }, '🎄'), h('p', { text: 'Todavía no hay posadas en el servidor.' }))]),
+    );
+  } catch (e) {
+    manejarError(e);
+  }
+}
+
+function tarjetaPosada(p) {
+  return h(
+    'article',
+    { class: 'persona' },
+    h('div', {}, h('p', { class: 'persona-nombre', text: p.tituloEfectivo }), h('p', { class: 'persona-usuario', text: `de ${p.admin.nombre} (@${p.admin.usuario})` })),
+    h('div', { class: 'persona-chips' }, h('span', { class: 'chip chip-estado', 'data-estado': p.estado }, ESTADOS[p.estado])),
+    h(
+      'p',
+      { class: 'persona-meta' },
+      p.fecha && h('span', { text: `📅 ${fechaLarga(p.fecha, { conAnio: true })}` }),
+      h('span', { text: `🎅 ${p.invitados} invitados · 🏆 ${p.categorias} categorías` }),
+      h('span', { text: `🕯️ Creada: ${fechaHora(p.creadoEn)}` }),
+    ),
+    h('div', { class: 'persona-acciones' }, h('button', { class: 'boton contorno chico', type: 'button', on: { click: () => dialogoBorrar(p) } }, '🗑️ Borrar posada')),
+  );
+}
+
+function dialogoBorrar(p) {
+  const error = h('p', { class: 'aviso aviso-error', role: 'alert', hidden: true });
+  const confirmacion = h('input', { autocomplete: 'off', spellcheck: 'false' });
+  const borrar = h('button', { class: 'boton peligro', type: 'submit', disabled: true }, 'Borrar para siempre');
+  confirmacion.addEventListener('input', () => {
+    borrar.disabled = confirmacion.value.trim().toLocaleLowerCase('es-MX') !== p.nombre.toLocaleLowerCase('es-MX');
+  });
+  const form = h(
+    'form',
+    { novalidate: true },
+    h('h2', { text: `🗑️ ¿Borrar "${p.tituloEfectivo}"?` }),
+    h('p', {
+      class: 'texto-suave',
+      text: `Se borrarán sus ${p.categorias} categorías, sus ${p.invitados} invitados con sus selfies y todos los votos. No se puede deshacer.`,
+    }),
+    h('label', { class: 'campo' }, h('span', {}, 'Escribe ', h('strong', { text: p.nombre }), ' para confirmar'), confirmacion),
+    error,
+    h(
+      'div',
+      { class: 'dialogo-acciones' },
+      h('button', { class: 'boton contorno', type: 'button', on: { click: () => dlg.close() } }, 'Cancelar'),
+      borrar,
+    ),
+  );
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await ocupado(borrar, () => del(`/api/owner/posadas/${p.id}`, { confirmacion: confirmacion.value }));
+      dlg.close();
+      toast('Posada borrada', 'exito');
+      cargarPosadas();
+      cargarAdmins();
+    } catch (err) {
+      if (err.status === 401) return manejarError(err);
+      mostrarError(error, err.message);
+    }
+  });
+  const dlg = abrirDialogo(form, { etiqueta: 'Borrar posada' });
+  confirmacion.focus();
+}
+
 // ---------- Configuración ----------
 
 function seccionConfiguracion() {
@@ -326,9 +402,20 @@ try {
       ),
       listaAdmins,
     ),
+    h(
+      'section',
+      { class: 'seccion', 'aria-labelledby': 'titulo-posadas' },
+      h(
+        'div',
+        { class: 'seccion-cabeza' },
+        h('div', {}, h('h2', { id: 'titulo-posadas', text: '🎄 Posadas' }), h('p', { text: 'Todas las posadas del servidor. Solo tú puedes borrarlas.' })),
+      ),
+      listaPosadas,
+    ),
     seccionConfiguracion(),
   );
   cargarAdmins();
+  cargarPosadas();
 } catch (e) {
   manejarError(e);
 }

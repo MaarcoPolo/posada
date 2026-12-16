@@ -63,3 +63,10 @@ export async function crearAdminListo(app, password = 'Mi-Clave-Segura-2026') {
   if (res.status !== 200) throw new Error(`No se pudo cambiar la contraseña: ${res.body.error}`);
   return { admin, password, agente, owner };
 }
+
+/** Crea una posada con el agente de un admin y devuelve su representación. */
+export async function crearPosada(agente, datos = { nombre: 'Familia Olivares' }) {
+  const res = await agente.post('/api/posadas').send(datos);
+  if (res.status !== 201) throw new Error(`No se pudo crear la posada (${res.status}): ${res.body.error}`);
+  return res.body.posada;
+}

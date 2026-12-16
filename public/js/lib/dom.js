@@ -21,6 +21,12 @@ export function h(tag, props = {}, ...hijos) {
   return el;
 }
 
+/** Como el.replaceChildren(), pero ignora null/false y aplana arreglos (igual que h()). */
+export function reemplazar(el, ...hijos) {
+  el.replaceChildren();
+  agregar(el, hijos);
+}
+
 function agregar(el, hijos) {
   for (const hijo of hijos) {
     if (hijo == null || hijo === false) continue;

@@ -1,8 +1,10 @@
 // SPEC §10.3 (parte de admins): solo el dueño crea admins, restablece contraseñas y configura el contacto.
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import request from 'supertest';
-import { OWNER, crearAdminListo, crearEntorno, entrar } from './helpers.js';
+import { OWNER, crearAdminListo, crearEntorno, crearPosada, entrar } from './helpers.js';
 
 describe('panel del dueño', () => {
   let env;
@@ -96,5 +98,53 @@ describe('panel del dueño', () => {
 
     const borrar = await owner.put('/api/owner/configuracion').send({ whatsappContacto: '' });
     assert.equal(borrar.body.whatsappContacto, null);
+  });
+
+  test('solo el dueño ve todas las posadas y las borra en cascada junto con sus fotos', async () => {
+    const { agente: ana } = await crearAdminListo(env.app);
+    const p = await crearPosada(ana, { nombre: 'Posada Borrable' });
+    const otra = await crearPosada(ana, { nombre: 'Posada Que Se Queda' });
+    await ana.post(`/api/posadas/${p.id}/categorias`).send({ nombre: 'Quien más bailó', emoji: '💃' });
+
+    // Invitados con foto en disco (el registro real llega en la Fase 3).
+    const dirFotos = join(env.config.dataDir, 'fotos');
+    mkdirSync(dirFotos, { recursive: true });
+    const fotos = ['a'.repeat(32) + '.webp', 'b'.repeat(32) + '.webp'];
+    const fotoAjena = 'c'.repeat(32) + '.webp';
+    for (const f of [...fotos, fotoAjena]) writeFileSync(join(dirFotos, f), 'x');
+    const insertar = env.db.prepare(
+      'INSERT INTO invitados (posada_id, nombre, nombre_normalizado, foto_archivo, token_hash) VALUES (?, ?, ?, ?, ?)',
+    );
+    insertar.run(p.id, 'Ana', 'ana', fotos[0], 'h1');
+    insertar.run(p.id, 'Beto', 'beto', fotos[1], 'h2');
+    insertar.run(otra.id, 'Carla', 'carla', fotoAjena, 'h3');
+
+    // El admin no puede listar ni borrar posadas del sistema.
+    assert.equal((await ana.get('/api/owner/posadas')).status, 403);
+    assert.equal((await ana.delete(`/api/owner/posadas/${p.id}`).send({ confirmacion: 'Posada Borrable' })).status, 403);
+
+    const lista = await owner.get('/api/owner/posadas');
+    const fila = lista.body.posadas.find((x) => x.id === p.id);
+    assert.equal(fila.invitados, 2);
+    assert.equal(fila.categorias, 1);
+    assert.ok(fila.admin.usuario);
+
+    // Confirmación con el nombre equivocado.
+    assert.equal((await owner.delete(`/api/owner/posadas/${p.id}`).send({ confirmacion: 'otra cosa' })).status, 400);
+
+    let avisada = null;
+    env.eventos.once('posada:borrada', (id) => (avisada = id));
+    assert.equal((await owner.delete(`/api/owner/posadas/${p.id}`).send({ confirmacion: 'posada borrable' })).status, 204);
+    assert.equal(avisada, p.id);
+
+    const cuenta = (tabla) => env.db.prepare(`SELECT COUNT(*) n FROM ${tabla} WHERE posada_id = ?`).get(p.id).n;
+    assert.equal(env.db.prepare('SELECT COUNT(*) n FROM posadas WHERE id = ?').get(p.id).n, 0);
+    assert.equal(cuenta('categorias'), 0);
+    assert.equal(cuenta('invitados'), 0);
+    for (const f of fotos) assert.equal(existsSync(join(dirFotos, f)), false, f);
+    // Lo de otras posadas sigue intacto.
+    assert.equal(existsSync(join(dirFotos, fotoAjena)), true);
+    assert.equal((await ana.get(`/api/posadas/${otra.id}`)).status, 200);
+    assert.equal((await owner.delete('/api/owner/posadas/99999').send({ confirmacion: 'x' })).status, 404);
   });
 });

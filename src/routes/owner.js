@@ -3,7 +3,9 @@ import { requiereSesion } from '../middleware/auth.js';
 import { validar } from '../middleware/validate.js';
 import { paramsId } from '../schemas/comunes.js';
 import * as s from '../schemas/owner.js';
+import { borrarPosada as esquemaBorrar } from '../schemas/posadas.js';
 import { guardarWhatsappContacto, obtenerWhatsappContacto } from '../services/configuracion.js';
+import { borrarPosada, listarTodasLasPosadas } from '../services/posadas.js';
 import { actualizarAdmin, crearAdmin, listarAdmins, restablecerPassword } from '../services/usuarios.js';
 
 export function rutasOwner(ctx) {
@@ -29,6 +31,16 @@ export function rutasOwner(ctx) {
     const resultado = await restablecerPassword(db, config.bcryptCosto, req.datos.params.id);
     ctx.logger.info({ adminId: resultado.admin.id, por: req.usuario.id }, 'Contraseña restablecida');
     res.json(resultado);
+  });
+
+  r.get('/posadas', validar(), (req, res) => {
+    res.json({ posadas: listarTodasLasPosadas(db) });
+  });
+
+  r.delete('/posadas/:id', validar({ params: paramsId, body: esquemaBorrar }), (req, res) => {
+    const r2 = borrarPosada(ctx, req.datos.params.id, req.datos.body.confirmacion);
+    ctx.logger.info({ posadaId: req.datos.params.id, por: req.usuario.id, ...r2 }, 'Posada borrada');
+    res.status(204).end();
   });
 
   r.get('/configuracion', validar(), (req, res) => {

@@ -1,11 +1,13 @@
+import { EventEmitter } from 'node:events';
 import express from 'express';
 import helmet from 'helmet';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { logPeticiones } from './logger.js';
-import { mismoOrigen } from './middleware/auth.js';
 import { manejadorErrores, noEncontradoApi } from './middleware/errors.js';
+import { mismoOrigen, requiereSesion } from './middleware/auth.js';
 import { rutasAuth } from './routes/auth.js';
+import { rutasSugerencias } from './routes/categorias.js';
 import { rutasOwner } from './routes/owner.js';
 import { rutasPosadas } from './routes/posadas.js';
 import { rutasPublico } from './routes/publico.js';
@@ -44,6 +46,8 @@ function cabecerasSeguridad(config) {
  */
 export function crearApp(ctx) {
   const { config, logger } = ctx;
+  // Bus de eventos interno: los servicios avisan cambios y los sockets/timers reaccionan.
+  ctx.eventos ??= new EventEmitter();
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -64,6 +68,7 @@ export function crearApp(ctx) {
   api.use('/publico', rutasPublico(ctx));
   api.use('/owner', rutasOwner(ctx));
   api.use('/posadas', rutasPosadas(ctx));
+  api.use('/categorias', requiereSesion(ctx, { roles: ['admin'] }), rutasSugerencias());
   api.use(noEncontradoApi);
   app.use('/api', api);
 
@@ -81,6 +86,7 @@ export function crearApp(ctx) {
   app.get('/', pagina('index.html'));
   app.get('/admin', pagina('admin/index.html'));
   app.get('/owner', pagina('owner/index.html'));
+  app.get('/admin/tarjeta', pagina('admin/tarjeta.html'));
 
   app.use(manejadorErrores(logger, config));
   return app;

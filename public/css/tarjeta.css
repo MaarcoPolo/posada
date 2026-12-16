@@ -1,0 +1,237 @@
+/* Tarjeta imprimible: papel claro (ahorra tinta) con los colores del tema. */
+
+[data-tema='clasica'] .tarjeta-posada {
+  --t-principal: #b3122c;
+  --t-secundario: #1f6b45;
+  --t-acento: #c08a12;
+  --t-papel: #fffaf0;
+  --t-tinta: #2a1a12;
+}
+[data-tema='nevada'] .tarjeta-posada {
+  --t-principal: #173a7a;
+  --t-secundario: #6d8fbf;
+  --t-acento: #8c9bb3;
+  --t-papel: #f6f9ff;
+  --t-tinta: #0f1c38;
+}
+[data-tema='mexicana'] .tarjeta-posada {
+  --t-principal: #c8006c;
+  --t-secundario: #e06a00;
+  --t-acento: #6a24a8;
+  --t-papel: #fff8fb;
+  --t-tinta: #2b0f33;
+}
+
+.pagina-tarjeta {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  gap: 1rem;
+  padding: 1rem;
+}
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.hoja {
+  display: grid;
+  place-items: center;
+}
+.tarjeta-posada {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  color: var(--t-tinta);
+  background: var(--t-papel);
+  border: 6px double var(--t-principal);
+  outline: 2px solid var(--t-secundario);
+  outline-offset: -14px;
+  box-shadow: var(--sombra);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* ---------- Media carta (5.5 × 8.5 in, vertical) ---------- */
+.hoja.media-carta .tarjeta-posada {
+  width: 5.5in;
+  height: 8.5in;
+  grid-template-rows: auto auto 1fr;
+  justify-items: center;
+  padding: 0 0.45in 0.4in;
+  text-align: center;
+}
+.hoja.media-carta .tarjeta-qr img {
+  width: 2.7in;
+  height: 2.7in;
+}
+
+/* ---------- Para pantalla (16:9) ---------- */
+.hoja.pantalla .tarjeta-posada {
+  width: min(96vw, 160dvh);
+  aspect-ratio: 16 / 9;
+  grid-template-columns: 1.25fr 1fr;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  column-gap: 4%;
+  padding: 0 5% 4%;
+  font-size: clamp(0.8rem, 1.6vw, 1.6rem);
+}
+.hoja.pantalla .tarjeta-posada > :first-child {
+  grid-column: 1 / -1;
+}
+.hoja.pantalla .tarjeta-info {
+  text-align: left;
+}
+.hoja.pantalla .tarjeta-qr img {
+  width: min(100%, 60dvh);
+  height: auto;
+  aspect-ratio: 1;
+}
+.hoja.pantalla .datos {
+  justify-items: start;
+}
+
+/* ---------- Contenido ---------- */
+.tarjeta-info {
+  display: grid;
+  gap: 0.6em;
+}
+.invitacion {
+  margin: 0.4em 0 0;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.8em;
+  color: var(--t-secundario);
+}
+.tarjeta-posada .titulo-display {
+  margin: 0;
+  font-size: 2.6em;
+  line-height: 1.05;
+  color: var(--t-principal);
+  text-shadow: none;
+}
+.datos {
+  display: grid;
+  justify-items: center;
+  gap: 0.25em;
+  margin: 0.3em 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+  font-size: 1.05em;
+}
+.datos li {
+  display: flex;
+  gap: 0.45em;
+}
+.mensaje {
+  margin: 0.2em 0 0;
+  font-style: italic;
+  white-space: pre-line;
+  color: color-mix(in srgb, var(--t-tinta) 80%, transparent);
+}
+.tarjeta-qr {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.35em;
+}
+.tarjeta-qr img {
+  padding: 0.12in;
+  background: #fff;
+  border: 3px solid var(--t-acento);
+  border-radius: 18px;
+}
+.instruccion {
+  margin: 0.3em 0 0;
+  font-size: 1.2em;
+  font-weight: 900;
+  color: var(--t-principal);
+}
+.url {
+  margin: 0;
+  font-size: 0.75em;
+  color: color-mix(in srgb, var(--t-tinta) 65%, transparent);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Decoración por tema ---------- */
+.tarjeta-posada .guirnalda {
+  width: calc(100% + 1in);
+  margin: 0 -0.5in;
+  --cable: #3c5a2e;
+  --luz-1: #d4152f;
+  --luz-2: #e2a614;
+  --luz-3: #1f8a4c;
+  --luz-4: #2b7fd6;
+}
+.tarjeta-posada .guirnalda::before,
+.tarjeta-posada .guirnalda::after {
+  animation: none;
+}
+
+.copos {
+  width: 100%;
+  padding: 0.35em 0 0.1em;
+  font-size: 1.4em;
+  letter-spacing: 0.35em;
+  text-align: center;
+  color: var(--t-secundario);
+}
+
+.papel-picado {
+  display: flex;
+  width: calc(100% + 1in);
+  margin: 0 -0.5in;
+  border-top: 3px solid var(--t-tinta);
+}
+.papel-picado span {
+  flex: 1;
+  height: 0.55in;
+  margin: 0 2px;
+  background:
+    radial-gradient(circle at 30% 35%, var(--t-papel) 0 3px, transparent 4px),
+    radial-gradient(circle at 70% 35%, var(--t-papel) 0 3px, transparent 4px),
+    radial-gradient(circle at 50% 62%, var(--t-papel) 0 4px, transparent 5px),
+    var(--c, var(--t-principal));
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 87% 100%, 75% 78%, 62% 100%, 50% 78%, 37% 100%, 25% 78%, 12% 100%, 0 78%);
+}
+.papel-picado span:nth-child(5n + 2) {
+  --c: var(--t-secundario);
+}
+.papel-picado span:nth-child(5n + 3) {
+  --c: var(--t-acento);
+}
+.papel-picado span:nth-child(5n + 4) {
+  --c: #1f9a6a;
+}
+.papel-picado span:nth-child(5n + 5) {
+  --c: #f2b705;
+}
+
+/* ---------- Impresión ---------- */
+@page {
+  size: 5.5in 8.5in;
+  margin: 0;
+}
+@media print {
+  .no-imprimir {
+    display: none !important;
+  }
+  body.pagina-tarjeta {
+    padding: 0;
+    background: #fff;
+    min-height: 0;
+    display: block;
+  }
+  .tarjeta-posada {
+    box-shadow: none;
+  }
+  .hoja.pantalla .tarjeta-posada {
+    width: 100vw;
+  }
+}

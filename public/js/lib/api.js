@@ -36,4 +36,4 @@ export const get = (url) => api('GET', url);
 export const post = (url, cuerpo) => api('POST', url, cuerpo);
 export const patch = (url, cuerpo) => api('PATCH', url, cuerpo);
 export const put = (url, cuerpo) => api('PUT', url, cuerpo);
-export const del = (url) => api('DELETE', url);
+export const del = (url, cuerpo) => api('DELETE', url, cuerpo);

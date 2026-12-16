@@ -221,10 +221,7 @@ a {
   color: var(--texto-suave);
 }
 
-input[type='text'],
-input[type='password'],
-input[type='tel'],
-input:not([type]),
+input:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='range']),
 textarea,
 select {
   width: 100%;
@@ -245,8 +242,19 @@ select:focus {
   border-color: var(--acento);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 30%, transparent);
 }
-input:disabled {
-  opacity: 0.6;
+input:disabled,
+textarea:disabled,
+select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+input[type='date'],
+input[type='time'] {
+  color-scheme: dark;
 }
 input[aria-invalid='true'] {
   border-color: var(--peligro);
