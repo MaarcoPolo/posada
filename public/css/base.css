@@ -1,0 +1,381 @@
+/* Base compartida por todas las vistas: fuentes, reset, tipografía y componentes. Los colores vienen de temas.css. */
+
+@font-face {
+  font-family: 'Nunito';
+  src: url('/vendor/fonts/nunito/nunito-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Nunito';
+  src: url('/vendor/fonts/nunito/nunito-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Nunito';
+  src: url('/vendor/fonts/nunito/nunito-latin-900-normal.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Mountains of Christmas';
+  src: url('/vendor/fonts/mountains-of-christmas/mountains-of-christmas-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --fuente: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fuente-display: 'Mountains of Christmas', 'Nunito', serif;
+  --radio: 14px;
+  --radio-grande: 22px;
+  --sombra: 0 12px 32px rgb(0 0 0 / 0.35);
+  --toque: 48px; /* tamaño mínimo de cualquier cosa tocable */
+  --espacio: 1rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--fuente);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--texto);
+  background: radial-gradient(120% 80% at 50% 0%, var(--fondo-2) 0%, var(--fondo) 60%) fixed, var(--fondo);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  margin: 0 0 0.5em;
+  font-weight: 900;
+}
+h1 {
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+}
+h2 {
+  font-size: 1.35rem;
+}
+h3 {
+  font-size: 1.1rem;
+}
+p {
+  margin: 0 0 0.75em;
+}
+
+.titulo-display {
+  font-family: var(--fuente-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--acento);
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.35), 0 0 24px color-mix(in srgb, var(--acento) 35%, transparent);
+}
+
+a {
+  color: var(--acento);
+}
+
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.texto-suave {
+  color: var(--texto-suave);
+}
+
+/* ---------- Botones ---------- */
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: var(--toque);
+  padding: 0.6em 1.25em;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  color: var(--texto);
+  background: var(--superficie-2);
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.boton:hover {
+  background: color-mix(in srgb, var(--superficie-2) 80%, white);
+}
+.boton:active {
+  transform: scale(0.97);
+}
+.boton:disabled,
+.boton[aria-busy='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+.boton.primario {
+  color: var(--texto-primario);
+  background: var(--primario);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--primario) 60%, black);
+}
+.boton.primario:hover {
+  background: color-mix(in srgb, var(--primario) 88%, white);
+}
+.boton.primario:active {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--primario) 60%, black);
+  transform: translateY(3px);
+}
+.boton.contorno {
+  background: transparent;
+  border-color: var(--borde-fuerte);
+}
+.boton.contorno:hover {
+  background: var(--superficie-2);
+}
+.boton.peligro {
+  color: #fff;
+  background: var(--peligro-fondo);
+}
+.boton.peligro:hover {
+  background: color-mix(in srgb, var(--peligro-fondo) 85%, white);
+}
+.boton.whatsapp {
+  color: #fff;
+  background: #128c4a;
+}
+.boton.whatsapp:hover {
+  background: #0f7a40;
+}
+.boton.chico {
+  min-height: 40px;
+  padding: 0.4em 0.9em;
+  font-size: 0.95rem;
+}
+.boton.ancho {
+  width: 100%;
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque);
+  padding: 0 0.25em;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--acento);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---------- Formularios ---------- */
+
+.campo {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+.campo > span {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.campo .ayuda {
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+}
+
+input[type='text'],
+input[type='password'],
+input[type='tel'],
+input:not([type]),
+textarea,
+select {
+  width: 100%;
+  min-height: var(--toque);
+  padding: 0.65em 0.9em;
+  border: 2px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  font: inherit;
+  /* 16px+ evita el zoom automático de iOS al enfocar. */
+  font-size: max(1rem, 16px);
+  color: var(--texto);
+  background: var(--campo-fondo);
+}
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 30%, transparent);
+}
+input:disabled {
+  opacity: 0.6;
+}
+input[aria-invalid='true'] {
+  border-color: var(--peligro);
+}
+
+/* ---------- Tarjetas y avisos ---------- */
+
+.tarjeta {
+  padding: clamp(1.1rem, 4vw, 1.75rem);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.aviso {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radio);
+  font-weight: 700;
+}
+.aviso-error {
+  color: var(--peligro);
+  background: color-mix(in srgb, var(--peligro) 14%, transparent);
+}
+.aviso-exito {
+  color: var(--exito);
+  background: color-mix(in srgb, var(--exito) 14%, transparent);
+}
+.aviso-info {
+  color: var(--texto);
+  background: var(--superficie-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.15em 0.65em;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--superficie-2);
+  color: var(--texto-suave);
+}
+.chip.alerta {
+  background: color-mix(in srgb, var(--acento) 22%, transparent);
+  color: var(--acento);
+}
+.chip.apagado {
+  background: color-mix(in srgb, var(--peligro) 18%, transparent);
+  color: var(--peligro);
+}
+
+/* ---------- Diálogos ---------- */
+
+dialog {
+  width: min(92vw, 30rem);
+  max-height: 90dvh;
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  color: var(--texto);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+dialog::backdrop {
+  background: rgb(5 8 18 / 0.7);
+  backdrop-filter: blur(3px);
+}
+dialog[open] {
+  animation: aparecer 0.18s ease-out;
+}
+.dialogo-cuerpo {
+  padding: 1.5rem;
+}
+.dialogo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+.dialogo-acciones .boton {
+  flex: 1 1 auto;
+}
+
+/* ---------- Toast ---------- */
+
+.toasts {
+  position: fixed;
+  z-index: 50;
+  inset: auto 0 max(1rem, env(safe-area-inset-bottom)) 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.toast {
+  max-width: min(92vw, 28rem);
+  padding: 0.8rem 1.2rem;
+  border-radius: var(--radio);
+  font-weight: 700;
+  color: var(--texto);
+  background: var(--superficie-2);
+  border: 1px solid var(--borde-fuerte);
+  box-shadow: var(--sombra);
+  animation: aparecer 0.2s ease-out;
+}
+.toast.error {
+  border-color: var(--peligro);
+}
+.toast.exito {
+  border-color: var(--exito);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

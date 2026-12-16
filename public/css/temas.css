@@ -1,0 +1,135 @@
+/*
+ * Temas navideños. Cada tema define la misma paleta de variables; las vistas solo usan variables.
+ * clasica  → rojo, verde pino y dorado sobre noche
+ * nevada   → azul noche, blanco y plata
+ * mexicana → rosa mexicano, naranja y morado
+ */
+
+:root,
+[data-tema='clasica'] {
+  --fondo: #0a1322;
+  --fondo-2: #172a46;
+  --superficie: #13213a;
+  --superficie-2: #1d3152;
+  --campo-fondo: #0d192d;
+  --borde: rgb(255 255 255 / 0.08);
+  --borde-fuerte: rgb(255 255 255 / 0.18);
+  --texto: #fbf6ec;
+  --texto-suave: #b8c2d4;
+  --primario: #c8102e;
+  --texto-primario: #ffffff;
+  --secundario: #1f7a50;
+  --acento: #f0c14b;
+  --foco: #f0c14b;
+  --peligro: #ff7b7b;
+  --peligro-fondo: #b3261e;
+  --exito: #5fd39a;
+  --cable: #2f4a2c;
+  --luz-1: #ff3b4f;
+  --luz-2: #ffd24a;
+  --luz-3: #3ddc84;
+  --luz-4: #6cc3ff;
+}
+
+[data-tema='nevada'] {
+  --fondo: #08122b;
+  --fondo-2: #1a2d5c;
+  --superficie: #112045;
+  --superficie-2: #1b2f60;
+  --campo-fondo: #0b1736;
+  --borde: rgb(255 255 255 / 0.1);
+  --borde-fuerte: rgb(220 232 255 / 0.25);
+  --texto: #f4f8ff;
+  --texto-suave: #b5c4e0;
+  --primario: #e6eefb;
+  --texto-primario: #0b1736;
+  --secundario: #6fa8dc;
+  --acento: #cfe0f7;
+  --foco: #9fd0ff;
+  --peligro: #ff8f8f;
+  --peligro-fondo: #b3261e;
+  --exito: #7de0b5;
+  --cable: #47587d;
+  --luz-1: #ffffff;
+  --luz-2: #9fd0ff;
+  --luz-3: #d9e2f2;
+  --luz-4: #6fa8dc;
+}
+
+[data-tema='mexicana'] {
+  --fondo: #1a0a29;
+  --fondo-2: #3a1457;
+  --superficie: #29123f;
+  --superficie-2: #3a1a57;
+  --campo-fondo: #1f0c33;
+  --borde: rgb(255 255 255 / 0.09);
+  --borde-fuerte: rgb(255 200 240 / 0.22);
+  --texto: #fff4fb;
+  --texto-suave: #dcc0e6;
+  --primario: #e4007c;
+  --texto-primario: #ffffff;
+  --secundario: #ff7a00;
+  --acento: #ffb238;
+  --foco: #ffb238;
+  --peligro: #ff8f8f;
+  --peligro-fondo: #b3261e;
+  --exito: #6fe0a6;
+  --cable: #5b2a7a;
+  --luz-1: #e4007c;
+  --luz-2: #ff7a00;
+  --luz-3: #b05cff;
+  --luz-4: #ffd23f;
+}
+
+/* ---------- Guirnalda de luces (decorativa, solo CSS) ---------- */
+
+.guirnalda {
+  position: relative;
+  height: 30px;
+  overflow: hidden;
+  pointer-events: none;
+  /* Cable en ondas */
+  background: radial-gradient(ellipse 50% 70% at 50% 0, transparent 82%, var(--cable) 84% 92%, transparent 94%) 0 0 /
+    64px 22px repeat-x;
+}
+.guirnalda::before,
+.guirnalda::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  background-size: 128px 30px;
+}
+/* Dos capas de focos que parpadean alternadas */
+.guirnalda::before {
+  background-image:
+    radial-gradient(circle at 32px 22px, var(--luz-1) 0 5px, transparent 6px),
+    radial-gradient(circle at 96px 22px, var(--luz-3) 0 5px, transparent 6px);
+  filter: drop-shadow(0 0 5px var(--luz-1));
+  animation: parpadeo 2.4s ease-in-out infinite;
+}
+.guirnalda::after {
+  background-image:
+    radial-gradient(circle at 0 22px, var(--luz-2) 0 5px, transparent 6px),
+    radial-gradient(circle at 64px 22px, var(--luz-4) 0 5px, transparent 6px);
+  background-position: 0 0;
+  filter: drop-shadow(0 0 5px var(--luz-2));
+  animation: parpadeo 2.4s ease-in-out -1.2s infinite;
+}
+
+@keyframes parpadeo {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guirnalda::before,
+  .guirnalda::after {
+    animation: none;
+  }
+}

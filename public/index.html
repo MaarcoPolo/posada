@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es-MX" data-tema="clasica">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1322" />
+    <title>Los Premios de la Posada</title>
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/temas.css" />
+    <link rel="stylesheet" href="/css/panel.css" />
+    <script type="module" src="/js/login.js"></script>
+  </head>
+  <body class="pagina-login">
+    <div class="guirnalda" aria-hidden="true"></div>
+
+    <main class="login">
+      <header class="login-marca">
+        <span class="login-estrella" aria-hidden="true">🌟</span>
+        <h1 class="titulo-display">Los Premios de la Posada</h1>
+        <p>Votaciones en vivo para tu posada: los invitados votan desde su celular y los premios se entregan en la tele.</p>
+      </header>
+
+      <section class="tarjeta" id="vista-login" aria-labelledby="titulo-login">
+        <h2 id="titulo-login">Entra a tu panel</h2>
+        <form id="form-login" novalidate>
+          <label class="campo">
+            <span>Usuario</span>
+            <input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          </label>
+          <label class="campo">
+            <span>Contraseña</span>
+            <input name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <p class="aviso aviso-error" id="error-login" role="alert" hidden></p>
+          <button class="boton primario ancho" type="submit">Entrar 🎄</button>
+        </form>
+        <button class="enlace" id="btn-olvide" type="button">¿Olvidaste tu contraseña?</button>
+      </section>
+
+      <section class="tarjeta" id="vista-olvide" aria-labelledby="titulo-olvide" hidden>
+        <h2 id="titulo-olvide">¿Olvidaste tu contraseña?</h2>
+        <p>Contacta al administrador del sistema para que te dé una contraseña temporal nueva.</p>
+        <div id="con-contacto" hidden>
+          <label class="campo">
+            <span>Tu usuario</span>
+            <input id="olvide-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" />
+            <small class="ayuda">Lo agregamos al mensaje para que te ayuden más rápido.</small>
+          </label>
+          <a class="boton whatsapp ancho" id="btn-whatsapp" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
+        </div>
+        <p class="aviso aviso-info" id="sin-contacto" hidden>
+          Pídele ayuda directamente a quien te dio tu cuenta.
+        </p>
+        <button class="enlace" id="btn-volver" type="button">← Volver a entrar</button>
+      </section>
+    </main>
+
+    <footer class="pie">Hecho con ponche y cariño 🎄</footer>
+  </body>
+</html>

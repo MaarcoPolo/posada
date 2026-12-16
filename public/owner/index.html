@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es-MX" data-tema="clasica">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1322" />
+    <title>Panel del dueño · Los Premios de la Posada</title>
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/temas.css" />
+    <link rel="stylesheet" href="/css/panel.css" />
+    <script type="module" src="/js/owner/app.js"></script>
+  </head>
+  <body>
+    <header class="barra">
+      <div class="barra-marca">
+        <span class="titulo-display">Los Premios de la Posada</span>
+        <span class="chip">Dueño</span>
+      </div>
+      <span class="barra-usuario" id="nombre-usuario"></span>
+      <details class="menu">
+        <summary class="boton contorno chico" aria-label="Menú de tu cuenta">☰ Cuenta</summary>
+        <div class="menu-lista">
+          <div class="menu-cabeza" id="menu-usuario"></div>
+          <button class="boton" id="btn-cambiar-password" type="button">🔐 Cambiar contraseña</button>
+          <button class="boton" id="btn-salir" type="button">🚪 Salir</button>
+        </div>
+      </details>
+    </header>
+    <div class="guirnalda" aria-hidden="true"></div>
+
+    <main class="panel" id="contenido">
+      <p class="cargando">Calentando el ponche… ☕</p>
+    </main>
+  </body>
+</html>

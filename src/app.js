@@ -1,0 +1,87 @@
+import express from 'express';
+import helmet from 'helmet';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { logPeticiones } from './logger.js';
+import { mismoOrigen } from './middleware/auth.js';
+import { manejadorErrores, noEncontradoApi } from './middleware/errors.js';
+import { rutasAuth } from './routes/auth.js';
+import { rutasOwner } from './routes/owner.js';
+import { rutasPosadas } from './routes/posadas.js';
+import { rutasPublico } from './routes/publico.js';
+
+const RAIZ = fileURLToPath(new URL('..', import.meta.url));
+const PUBLIC = join(RAIZ, 'public');
+const MODULOS = join(RAIZ, 'node_modules');
+
+function cabecerasSeguridad(config) {
+  return helmet({
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'"],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        fontSrc: ["'self'"],
+        connectSrc: ["'self'", config.wsUrl],
+        mediaSrc: ["'self'", 'blob:'],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        ...(config.produccion ? { upgradeInsecureRequests: [] } : {}),
+      },
+    },
+    // En desarrollo se entra por http://IP-LAN; HSTS solo tiene sentido con HTTPS.
+    strictTransportSecurity: config.produccion,
+  });
+}
+
+/**
+ * Construye la app de Express sin escuchar en ningún puerto (así la usan las pruebas).
+ * ctx = { config, db, logger }
+ */
+export function crearApp(ctx) {
+  const { config, logger } = ctx;
+  const app = express();
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  app.use(cabecerasSeguridad(config));
+  app.use(logPeticiones(logger));
+
+  app.get('/health', (req, res) => {
+    ctx.db.prepare('SELECT 1').get();
+    res.json({ ok: true });
+  });
+
+  // API
+  const api = express.Router();
+  api.use(express.json({ limit: '100kb' }));
+  api.use(mismoOrigen);
+  api.use('/auth', rutasAuth(ctx));
+  api.use('/publico', rutasPublico(ctx));
+  api.use('/owner', rutasOwner(ctx));
+  api.use('/posadas', rutasPosadas(ctx));
+  api.use(noEncontradoApi);
+  app.use('/api', api);
+
+  // Archivos estáticos (sin CDNs: fuentes y librerías del navegador salen de node_modules).
+  const estatico = { index: false, redirect: false, maxAge: config.produccion ? '1h' : 0 };
+  app.use('/vendor/fonts/nunito', express.static(join(MODULOS, '@fontsource/nunito/files'), estatico));
+  app.use(
+    '/vendor/fonts/mountains-of-christmas',
+    express.static(join(MODULOS, '@fontsource/mountains-of-christmas/files'), estatico),
+  );
+  app.use(express.static(PUBLIC, estatico));
+
+  // Páginas
+  const pagina = (archivo) => (req, res) => res.sendFile(join(PUBLIC, archivo));
+  app.get('/', pagina('index.html'));
+  app.get('/admin', pagina('admin/index.html'));
+  app.get('/owner', pagina('owner/index.html'));
+
+  app.use(manejadorErrores(logger, config));
+  return app;
+}
