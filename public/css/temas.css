@@ -133,3 +133,48 @@
     animation: none;
   }
 }
+
+/* En el tema mexicano la guirnalda se vuelve papel picado */
+[data-tema='mexicana'] .guirnalda {
+  height: 40px;
+  background: linear-gradient(var(--cable), var(--cable)) 0 2px / 100% 2px no-repeat;
+}
+[data-tema='mexicana'] .guirnalda::before {
+  top: 3px;
+  height: 34px;
+  background: repeating-linear-gradient(
+    90deg,
+    #e4007c 0 42px,
+    transparent 42px 48px,
+    #ff7a00 48px 90px,
+    transparent 90px 96px,
+    #b05cff 96px 138px,
+    transparent 138px 144px,
+    #ffd23f 144px 186px,
+    transparent 186px 192px,
+    #1fbf86 192px 234px,
+    transparent 234px 240px
+  );
+  /* Banderitas con picos abajo */
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat,
+    conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) bottom / 12px 6px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat,
+    conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) bottom / 12px 6px repeat-x;
+  filter: none;
+  animation: none;
+}
+[data-tema='mexicana'] .guirnalda::after {
+  display: none;
+}
+
+/* ---------- Avatares ---------- */
+.avatar {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  background: var(--superficie-2);
+}

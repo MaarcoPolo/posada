@@ -1,0 +1,186 @@
+/* Celular del invitado: mobile-first, una sola mano, botones grandes. */
+
+.invitado {
+  min-height: 100dvh;
+}
+.nieve {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.invitado-app {
+  width: min(100%, 30rem);
+  margin: 0 auto;
+  padding: 1rem 1rem max(2rem, env(safe-area-inset-bottom));
+}
+
+/* ---------- Portada ---------- */
+.portada {
+  margin: 0.75rem 0 1.25rem;
+  text-align: center;
+}
+.portada .titulo-display {
+  margin: 0 0 0.5rem;
+  font-size: clamp(2.1rem, 10vw, 3rem);
+  line-height: 1.05;
+}
+.portada-datos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.portada-datos li {
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+}
+.portada-mensaje {
+  color: var(--texto-suave);
+  font-style: italic;
+  white-space: pre-line;
+}
+
+/* ---------- Registro ---------- */
+.registro h2 {
+  text-align: center;
+}
+.registro input[name='nombre'] {
+  font-size: 1.25rem;
+  text-align: center;
+  font-weight: 700;
+}
+.selfie {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0 1.25rem;
+}
+.selfie-marco {
+  position: relative;
+  width: 9.5rem;
+}
+.selfie-marco .avatar {
+  border: 4px solid var(--acento);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--acento) 20%, transparent), var(--sombra);
+}
+.selfie-marco .insignia {
+  position: absolute;
+  right: -0.25rem;
+  bottom: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  font-size: 1.3rem;
+  background: var(--primario);
+  border: 3px solid var(--superficie);
+}
+.selfie-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+label.boton:has(> input[type='file']) {
+  position: relative;
+}
+label.boton > input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.boton-grande {
+  min-height: 56px;
+  font-size: 1.15rem;
+}
+
+/* ---------- Mensajes de estado ---------- */
+.mensaje-estado {
+  margin-top: 1rem;
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+.mensaje-estado .emoji-grande {
+  display: block;
+  font-size: 4rem;
+  line-height: 1;
+  margin-bottom: 0.75rem;
+}
+.mensaje-estado h2 {
+  font-size: 1.5rem;
+}
+.mensaje-estado p {
+  color: var(--texto-suave);
+}
+
+/* ---------- Espera ---------- */
+.espera {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  text-align: center;
+}
+.espera .selfie-marco {
+  width: 11rem;
+  margin-bottom: 0.5rem;
+}
+.espera h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.espera .yo-nombre {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: var(--acento);
+}
+.espera .tarjeta {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+.mini-mosaico {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+.mini-mosaico .avatar {
+  width: 2.5rem;
+}
+.pulso {
+  display: inline-block;
+  animation: pulso 1.6s ease-in-out infinite;
+}
+@keyframes pulso {
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+.conexion {
+  position: fixed;
+  top: max(0.5rem, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 40;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--superficie-2);
+  border: 1px solid var(--borde-fuerte);
+  box-shadow: var(--sombra);
+}

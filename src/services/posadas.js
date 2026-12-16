@@ -44,6 +44,25 @@ function totales(db, id) {
   };
 }
 
+/** Lo que ven invitados y TV: sin llaves ni configuración interna. */
+export function posadaPublica(ctx, p) {
+  return {
+    slug: p.slug,
+    nombre: p.nombre,
+    titulo: tituloEfectivo(p),
+    fecha: p.fecha,
+    hora: p.hora,
+    lugar: p.lugar,
+    anfitrion: p.anfitrion,
+    mensajeBienvenida: p.mensaje_bienvenida,
+    tema: p.tema,
+    estado: p.estado,
+    permitirAutovoto: !!p.permitir_autovoto,
+    maxInvitados: p.max_invitados,
+    urlInvitado: urlsPosada(ctx.config, p).urlInvitado,
+  };
+}
+
 /** Representación completa para el admin dueño de la posada. */
 export function posadaParaAdmin(ctx, p) {
   return {

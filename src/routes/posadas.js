@@ -6,6 +6,7 @@ import * as s from '../schemas/posadas.js';
 import * as posadas from '../services/posadas.js';
 import { leerQrConfig, qrPng, qrSvg } from '../services/qr.js';
 import { rutasCategorias } from './categorias.js';
+import { rutasInvitados } from './invitados.js';
 
 export function rutasPosadas(ctx) {
   const r = Router();
@@ -74,6 +75,7 @@ export function rutasPosadas(ctx) {
   });
 
   r.use('/:id/categorias', rutasCategorias(ctx));
+  r.use('/:id/invitados', rutasInvitados(ctx));
 
   return r;
 }

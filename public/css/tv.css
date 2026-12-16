@@ -1,0 +1,312 @@
+/* Pantalla TV: se ve a 3–5 m, en 1080p y 4K. Todo escala con el ancho (vw). Texto base ≥ 2.2vw. */
+
+.tv {
+  height: 100vh;
+  overflow: hidden;
+  font-size: max(2.2vw, 16px);
+  cursor: default;
+}
+.tv .nieve {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tv .guirnalda {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2;
+  transform: scale(1.6);
+  transform-origin: top;
+}
+
+.escena {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 4.5vw 4vw 3vw;
+}
+.escena > * {
+  min-height: 0;
+  animation: entrar-escena 0.7s ease-out both;
+}
+@keyframes entrar-escena {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.tv h1,
+.tv h2,
+.tv p {
+  margin: 0;
+}
+.tv .titulo-display {
+  line-height: 1;
+}
+
+/* ---------- Encender ---------- */
+.encender {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.2vw;
+  background: rgb(5 8 18 / 0.72);
+  backdrop-filter: blur(4px);
+  text-align: center;
+}
+.encender .boton {
+  min-height: 0;
+  padding: 1.3vw 3.2vw;
+  font-size: 3vw;
+}
+.encender p {
+  color: var(--texto-suave);
+  font-size: 1.4vw;
+}
+
+/* ---------- Controles discretos ---------- */
+.controles-tv {
+  position: fixed;
+  right: 1.2vw;
+  bottom: 1.2vw;
+  z-index: 20;
+  display: flex;
+  gap: 0.6vw;
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+.controles-tv:hover,
+.controles-tv:focus-within {
+  opacity: 1;
+}
+.control {
+  width: 3.4vw;
+  height: 3.4vw;
+  min-width: 40px;
+  min-height: 40px;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 50%;
+  font-size: max(1.6vw, 18px);
+  color: var(--texto);
+  background: var(--superficie);
+  cursor: pointer;
+}
+.reconectando {
+  position: fixed;
+  top: 1vw;
+  right: 1.2vw;
+  z-index: 25;
+  padding: 0.4vw 1vw;
+  border-radius: 999px;
+  font-size: max(1vw, 14px);
+  font-weight: 700;
+  background: var(--superficie-2);
+  border: 1px solid var(--borde-fuerte);
+}
+
+/* ---------- Mensajes a pantalla completa ---------- */
+.aviso-tv {
+  place-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 1.5vw;
+  max-width: 70vw;
+  text-align: center;
+}
+.aviso-tv .emoji {
+  font-size: 9vw;
+  line-height: 1;
+}
+.aviso-tv h1 {
+  font-size: 4vw;
+}
+.aviso-tv p {
+  color: var(--texto-suave);
+}
+
+/* ---------- Lobby ---------- */
+.lobby {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1.5vw 4vw;
+  min-height: 0;
+}
+.lobby-info {
+  display: grid;
+  align-content: start;
+  gap: 1.1vw;
+}
+.lobby .titulo-display {
+  font-size: 5.2vw;
+}
+.lobby-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6vw 1.6vw;
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+.lobby-mensaje {
+  font-style: italic;
+  color: var(--texto-suave);
+  white-space: pre-line;
+}
+.contador {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6vw;
+  font-size: 3.2vw;
+  font-weight: 900;
+}
+.contador strong {
+  color: var(--acento);
+  font-size: 4.4vw;
+  font-variant-numeric: tabular-nums;
+}
+.contador.salto strong {
+  animation: salto 0.6s ease-out;
+}
+@keyframes salto {
+  40% {
+    transform: scale(1.35);
+  }
+}
+
+.lobby-qr {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 1vw;
+  padding: 1.6vw;
+  border-radius: 2vw;
+  background: #fff;
+  color: #13213a;
+  box-shadow: 0 0 0 0.5vw color-mix(in srgb, var(--acento) 60%, transparent), var(--sombra);
+}
+.lobby-qr img {
+  width: min(30vw, 58vh);
+  aspect-ratio: 1;
+}
+.lobby-qr .instruccion {
+  font-size: 2.3vw;
+  font-weight: 900;
+}
+.lobby-qr .url {
+  font-size: 1.2vw;
+  color: #4a5568;
+}
+.lobby-qr.pausado img {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+
+.mosaico {
+  grid-column: 1;
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: var(--hueco, 0.8vw);
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+.cara {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.3vw;
+  width: var(--tam, 7vw);
+}
+.cara .avatar {
+  box-shadow: 0 0 0 0.25vw var(--acento);
+}
+.cara span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: max(1.1vw, 13px);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cara.nueva {
+  animation: caer 1.3s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+@keyframes caer {
+  0% {
+    opacity: 0;
+    transform: translateY(-60vh) rotate(-30deg) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(1.5vh) rotate(6deg) scale(1.1);
+  }
+  100% {
+    transform: none;
+  }
+}
+.cara.nueva .avatar {
+  animation: brillo 2.4s ease-out;
+}
+@keyframes brillo {
+  0%,
+  50% {
+    box-shadow:
+      0 0 0 0.25vw var(--acento),
+      0 0 3vw 1vw var(--acento);
+  }
+}
+
+.anuncio {
+  position: fixed;
+  left: 50%;
+  bottom: 3vw;
+  z-index: 15;
+  padding: 1vw 2.4vw;
+  border-radius: 999px;
+  font-size: 2.4vw;
+  font-weight: 900;
+  background: var(--primario);
+  color: var(--texto-primario);
+  box-shadow: var(--sombra);
+  transform: translateX(-50%);
+  animation: anuncio 3.2s ease-in-out both;
+}
+@keyframes anuncio {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4vw);
+  }
+  12%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 2vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cara.nueva,
+  .cara.nueva .avatar,
+  .contador.salto strong {
+    animation: none;
+  }
+}
+.mosaico.sin-nombres .cara span {
+  display: none;
+}

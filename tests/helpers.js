@@ -1,12 +1,15 @@
 import { mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
+import { io as clienteIo } from 'socket.io-client';
 import { crearApp } from '../src/app.js';
 import { cargarConfig } from '../src/config.js';
 import { abrirDb } from '../src/db/index.js';
 import { sembrarOwner } from '../src/db/seed-owner.js';
 import { crearLogger } from '../src/logger.js';
+import { iniciarSockets } from '../src/sockets/index.js';
 
 export const OWNER = { usuario: 'dueno', password: 'Dueno-Secreto-123' };
 
@@ -29,6 +32,7 @@ export function crearEntorno(envExtra = {}) {
   const app = crearApp(ctx);
   return {
     ...ctx,
+    ctx,
     app,
     cerrar() {
       db.close();
@@ -69,4 +73,78 @@ export async function crearPosada(agente, datos = { nombre: 'Familia Olivares' }
   const res = await agente.post('/api/posadas').send(datos);
   if (res.status !== 201) throw new Error(`No se pudo crear la posada (${res.status}): ${res.body.error}`);
   return res.body.posada;
+}
+
+/** Entorno con servidor HTTP real escuchando (para Socket.io). cerrar() es asíncrono. */
+export async function crearEntornoConServidor(envExtra = {}) {
+  const env = crearEntorno(envExtra);
+  const http = createServer(env.app);
+  iniciarSockets(env.ctx, http);
+  await new Promise((r) => http.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${http.address().port}`;
+  const cerrarBase = env.cerrar;
+  return {
+    ...env,
+    http,
+    url,
+    async cerrar() {
+      env.ctx.timers?.detenerTodo?.();
+      env.ctx.io.close();
+      await new Promise((r) => http.close(r));
+      cerrarBase();
+    },
+  };
+}
+
+/** Conecta un cliente Socket.io y resuelve con el primer snapshot. Rechaza si el handshake falla. */
+export function conectar(url, auth, { cookie } = {}) {
+  return new Promise((resolve, reject) => {
+    const socket = clienteIo(url, {
+      auth,
+      transports: ['websocket'],
+      reconnection: false,
+      forceNew: true,
+      extraHeaders: cookie ? { cookie } : undefined,
+    });
+    socket.once('estado', (snap) => resolve({ socket, snap }));
+    socket.once('connect_error', (e) => {
+      socket.close();
+      reject(e);
+    });
+  });
+}
+
+/** Espera un evento (opcionalmente uno que cumpla `filtro`) o falla tras `ms`. */
+export function esperar(socket, evento, filtro = () => true, ms = 3000) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => {
+      socket.off(evento, oyente);
+      reject(new Error(`No llegó "${evento}" en ${ms} ms`));
+    }, ms);
+    function oyente(datos) {
+      if (!filtro(datos)) return;
+      clearTimeout(t);
+      socket.off(evento, oyente);
+      resolve(datos);
+    }
+    socket.on(evento, oyente);
+  });
+}
+
+/** Cookie de sesión (para el handshake de admin) a partir de usuario y contraseña. */
+export async function cookieDe(app, usuario, password) {
+  const res = await request(app).post('/api/auth/login').send({ usuario, password });
+  return res.headers['set-cookie'][0].split(';')[0];
+}
+
+/** Abre el registro de una posada y registra invitados; devuelve [{ invitado, token }]. */
+export async function registrarInvitados(app, agente, posada, nombres) {
+  await agente.post(`/api/posadas/${posada.id}/control`).send({ accion: 'abrir_registro' });
+  const r = [];
+  for (const nombre of nombres) {
+    const res = await request(app).post(`/api/p/${posada.slug}/registro`).field('nombre', nombre);
+    if (res.status !== 201) throw new Error(`Registro de ${nombre} falló (${res.status}): ${res.body.error}`);
+    r.push(res.body);
+  }
+  return r;
 }

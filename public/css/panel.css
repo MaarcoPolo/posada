@@ -815,3 +815,20 @@
 .tarjeta + .tarjeta {
   margin-top: 1rem;
 }
+
+/* ---------- Invitados (admin) ---------- */
+
+.avatar-lista {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+.persona.inactiva .avatar-lista {
+  filter: grayscale(1);
+}
+.lista-invitados {
+  margin-top: 0.9rem;
+}
+.seccion input[type='search'] {
+  max-width: 22rem;
+}

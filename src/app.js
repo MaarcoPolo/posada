@@ -10,7 +10,8 @@ import { rutasAuth } from './routes/auth.js';
 import { rutasSugerencias } from './routes/categorias.js';
 import { rutasOwner } from './routes/owner.js';
 import { rutasPosadas } from './routes/posadas.js';
-import { rutasPublico } from './routes/publico.js';
+import { rutasMedia } from './routes/media.js';
+import { rutasInvitado, rutasPublico } from './routes/publico.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const PUBLIC = join(RAIZ, 'public');
@@ -66,11 +67,13 @@ export function crearApp(ctx) {
   api.use(mismoOrigen);
   api.use('/auth', rutasAuth(ctx));
   api.use('/publico', rutasPublico(ctx));
+  api.use('/p', rutasInvitado(ctx));
   api.use('/owner', rutasOwner(ctx));
   api.use('/posadas', rutasPosadas(ctx));
   api.use('/categorias', requiereSesion(ctx, { roles: ['admin'] }), rutasSugerencias());
   api.use(noEncontradoApi);
   app.use('/api', api);
+  app.use('/media', rutasMedia(ctx));
 
   // Archivos estáticos (sin CDNs: fuentes y librerías del navegador salen de node_modules).
   const estatico = { index: false, redirect: false, maxAge: config.produccion ? '1h' : 0 };
@@ -87,6 +90,8 @@ export function crearApp(ctx) {
   app.get('/admin', pagina('admin/index.html'));
   app.get('/owner', pagina('owner/index.html'));
   app.get('/admin/tarjeta', pagina('admin/tarjeta.html'));
+  app.get('/p/:slug', pagina('p/index.html'));
+  app.get('/tv/:slug', pagina('tv/index.html'));
 
   app.use(manejadorErrores(logger, config));
   return app;

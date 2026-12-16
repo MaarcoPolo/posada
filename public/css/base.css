@@ -160,6 +160,14 @@ a {
   box-shadow: 0 1px 0 color-mix(in srgb, var(--primario) 60%, black);
   transform: translateY(3px);
 }
+.boton.secundario {
+  color: #fff;
+  background: var(--secundario);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--secundario) 60%, black);
+}
+.boton.secundario:hover {
+  background: color-mix(in srgb, var(--secundario) 88%, white);
+}
 .boton.contorno {
   background: transparent;
   border-color: var(--borde-fuerte);

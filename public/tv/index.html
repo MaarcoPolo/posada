@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es-MX" data-tema="clasica">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Pantalla · Los Premios de la Posada</title>
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/temas.css" />
+    <link rel="stylesheet" href="/css/tv.css" />
+    <script type="module" src="/js/tv/app.js"></script>
+  </head>
+  <body class="tv">
+    <canvas class="nieve" aria-hidden="true"></canvas>
+    <div class="guirnalda" aria-hidden="true"></div>
+
+    <main id="escena" class="escena" aria-live="polite"></main>
+
+    <div id="encender" class="encender">
+      <button id="btn-encender" class="boton primario" type="button">🔔 Encender la posada</button>
+      <p>Activa el sonido y la pantalla completa</p>
+    </div>
+
+    <div class="controles-tv">
+      <button id="btn-musica" class="control" type="button" aria-label="Música"></button>
+      <button id="btn-sonido" class="control" type="button" aria-label="Sonido"></button>
+    </div>
+    <p id="reconectando" class="reconectando" role="status" hidden>Reconectando… 📡</p>
+  </body>
+</html>

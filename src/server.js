@@ -4,6 +4,7 @@ import { cargarConfig } from './config.js';
 import { abrirDb } from './db/index.js';
 import { sembrarOwner } from './db/seed-owner.js';
 import { crearLogger } from './logger.js';
+import { iniciarSockets } from './sockets/index.js';
 
 let config;
 try {
@@ -19,6 +20,7 @@ sembrarOwner(db, config, logger);
 
 const ctx = { config, db, logger };
 const servidor = createServer(crearApp(ctx));
+iniciarSockets(ctx, servidor);
 
 servidor.listen(config.puerto, () => {
   logger.info({ puerto: config.puerto, url: config.publicUrl, entorno: config.entorno }, '🎄 Los Premios de la Posada listos');

@@ -3,13 +3,16 @@ import { get, post } from '../lib/api.js';
 import { confirmar, h, ocupado, toast } from '../lib/dom.js';
 import { ESTADOS } from '../lib/formato.js';
 import { manejarError } from '../lib/sesion.js';
+import { conectarPosada } from '../lib/socket.js';
 import { pestanaCategorias } from './categorias.js';
 import { pestanaDatos } from './datos.js';
+import { pestanaInvitados } from './invitados.js';
 import { pestanaQr } from './qr.js';
 
 const PESTANAS = [
   { id: 'datos', etiqueta: '📝 Datos', render: pestanaDatos },
   { id: 'categorias', etiqueta: '🏆 Categorías', contador: (p) => p.totales.categorias, render: pestanaCategorias },
+  { id: 'invitados', etiqueta: '👥 Invitados', contador: (p) => p.totales.invitados, render: pestanaInvitados },
   { id: 'qr', etiqueta: '📱 QR y TV', render: pestanaQr },
 ];
 
@@ -20,6 +23,8 @@ export async function vistaPosada(contenido, id, pestanaId) {
   const nav = h('nav', { class: 'pestanas', 'aria-label': 'Secciones de la posada' });
   const panel = h('section', { 'aria-live': 'polite' });
   const limpiezas = [];
+  const oyentes = new Set();
+  let snap = null;
 
   const editor = {
     get posada() {
@@ -36,7 +41,38 @@ export async function vistaPosada(contenido, id, pestanaId) {
       editor.actualizar((await get(`/api/posadas/${id}`)).posada);
     },
     alLimpiar: (fn) => limpiezas.push(fn),
+    /** Último snapshot en vivo del socket de admin (o null si aún no llega). */
+    get snap() {
+      return snap;
+    },
+    /** Suscribe fn(snap) a los snapshots en vivo; se da de baja sola al salir de la vista. */
+    alEstado(fn) {
+      oyentes.add(fn);
+      limpiezas.push(() => oyentes.delete(fn));
+      if (snap) fn(snap);
+    },
+    socket: null,
   };
+
+  // Socket de admin: estado en vivo (registro de invitados, votación, ceremonia).
+  let recargando = null;
+  const conexion = conectarPosada({
+    auth: { rol: 'admin', posadaId: id },
+    alEstado(s) {
+      snap = s;
+      // Si cambió el estado o el número de invitados, se refresca la posada (cabecera y contadores).
+      if ((s.estado !== posada.estado || s.invitados.length !== posada.totales.invitados) && !recargando) {
+        recargando = editor
+          .recargar()
+          .catch(manejarError)
+          .finally(() => (recargando = null));
+      }
+      for (const fn of oyentes) fn(s);
+    },
+    alRechazo: () => toast('Se perdió la conexión en vivo; recarga la página 🔄', 'error', 8000),
+  });
+  editor.socket = conexion.socket;
+  limpiezas.push(() => conexion.cerrar());
 
   async function control(accion, boton) {
     try {
