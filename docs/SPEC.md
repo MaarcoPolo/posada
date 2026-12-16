@@ -38,7 +38,7 @@ Reglas:
 - `titulo`: por defecto **"Los Premios de {nombre} {año}"**, donde `{año}` es el año en curso (zona horaria de México) calculado automáticamente al crear. El admin puede sobrescribir el título; si lo deja vacío se usa el de por defecto.
 - `fecha`, `hora`, `lugar`, `anfitrion`, `mensaje_bienvenida` (opcionales, con límites de longitud).
 - `tema`: `clasica` | `nevada` | `mexicana` (ver §7).
-- `timer_segundos`: duración por defecto de cada categoría (0 = sin temporizador; rango 0–600; por defecto 90).
+- `timer_segundos`: duración por defecto de las categorías nuevas. Solo se permiten **60 o 120** (1 o 2 minutos); por defecto 60. No existe "sin temporizador".
 - `permitir_autovoto`: boolean, por defecto `false`.
 - `max_invitados`: por defecto 60, máximo configurable por env (`MAX_INVITADOS_TOPE`, por defecto 100).
 - Configuración del QR (ver §5).
@@ -58,7 +58,8 @@ Transiciones solo hacia adelante, excepto `registro → borrador` (pausar regist
 ---
 
 ## 3. Categorías
-- Campos: `nombre` (2–60), `emoji` (uno, de una lista o libre validado), `descripcion` (opcional, ≤120), `orden`.
+- Campos: `nombre` (2–60), `emoji` (uno, de una lista o libre validado), `descripcion` (opcional, ≤120), `orden`, `timer_segundos` (**60 o 120**; al crearla hereda el de la posada).
+- El admin elige el tiempo de cada categoría (1 min / 2 min) y puede cambiarlo mientras la categoría esté `pendiente`, incluso durante la votación de las anteriores.
 - CRUD + reordenar (subir/bajar o drag & drop) solo en `borrador` o `registro`. Máximo 30 por posada.
 - Botón **"Sugerencias navideñas"** que agrega categorías de una lista precargada (el admin elige cuáles):
   🥃 Quien más disfrutó el ponche · 🪅 Quien mejor rompe la piñata · 🧶 El suéter navideño más feo · ⏰ Quien llegó más tarde · 🎉 El alma de la fiesta · 💃 Quien más bailó · 🎤 La estrella del karaoke · 📸 Quien sale mejor en las fotos · 😴 Quien se duerme primero · 🎁 El mejor regalo del intercambio · 🍗 Quien más comió · 😂 Quien cuenta los mejores chistes · ✨ Quien se arregló más para la posada.
@@ -76,6 +77,8 @@ Transiciones solo hacia adelante, excepto `registro → borrador` (pausar regist
 5. Al confirmar, el servidor crea el invitado y devuelve un **token** que se guarda en `localStorage` (clave por slug). Ese dispositivo ya no vuelve a ver el registro para esa posada.
 6. Mientras esté en `registro`, el invitado puede cambiar su selfie.
 
+**Reingreso** (invitado que perdió su sesión: se le acabó la pila, borró datos, abrió el QR en el navegador de otra app): el admin presiona "🔗 Enlace de reingreso" en ese invitado (en cualquier estado excepto `finalizada`). El servidor genera un código de un solo uso válido 15 min y muestra un QR/enlace `/p/{slug}#r={codigo}` (en el fragmento, para que no quede en logs). Al abrirlo, el celular canjea el código por un **token nuevo** (el anterior queda invalidado) y continúa donde iba (sus votos se conservan).
+
 Validaciones:
 - Solo se acepta registro en estado `registro` y si no se superó `max_invitados`.
 - Rate limit por IP **generoso** (todos los invitados comparten la IP del Wi-Fi de la casa): p. ej. 80 registros / 10 min por IP y posada.
@@ -92,11 +95,12 @@ Validaciones:
 4. TV: muestra la categoría, el temporizador, la barra "X de Y ya votaron" y la cuadrícula de caras; la cara de cada quien que ya votó se ilumina con una palomita ✔ (nunca se muestra por quién votó).
 5. **Cierre de la categoría** cuando ocurra lo primero de:
    - **Todos** los invitados del quórum votaron (quórum = invitados registrados que no están marcados como `ausente`), o
-   - se agota el **temporizador** (si `timer_segundos > 0`), o
+   - se agota el **temporizador** de la categoría, o
    - el admin presiona **"Forzar cierre"**.
    Se guarda `cierre_motivo` (`todos` | `tiempo` | `forzado`).
 6. Al cerrarse: animación de transición en TV (~3 s, "¡Categoría cerrada! ❄️ Siguiente…") y **la siguiente categoría se abre automáticamente** en TV y celulares. **No se revelan resultados durante la votación.**
 7. El admin puede **omitir** la categoría actual (pasa a `omitida`, no cuenta).
+7b. El admin puede presionar **"+30 s"** mientras la categoría está `votando` para dar más tiempo a quien no ha terminado (suma 30 s a `cierra_en`; se puede presionar varias veces). TV y celulares actualizan la cuenta regresiva.
 8. El admin puede marcar a un invitado como **ausente** (sale del quórum, pero sigue siendo nominado). Se puede desmarcar.
 9. Al cerrarse la última categoría → la posada pasa a `ceremonia`.
 
@@ -104,6 +108,8 @@ Validaciones:
 - Lo controla el **servidor** (fuente de verdad): se guarda `abierta_en` y `cierra_en` en la categoría; los clientes solo muestran la cuenta regresiva calculada con la hora del servidor (enviar `serverNow` en cada snapshot para corregir el desfase de relojes).
 - Si el servidor se reinicia durante una votación, al arrancar debe reprogramar los timers pendientes a partir de `cierra_en` (y cerrar de inmediato las categorías vencidas).
 - Últimos 5 segundos: tic sonoro y animación de urgencia en la TV.
+- Al cerrar una categoría, la siguiente queda `votando` con `abierta_en = ahora + 3.5 s` (tiempo de la animación de transición) y `cierra_en = abierta_en + timer_segundos`; los votos anteriores a `abierta_en` se rechazan.
+- "+30 s" mueve `cierra_en` y reprograma el timer del servidor; el nuevo valor se difunde en el snapshot.
 
 ### 4.5 Reglas de integridad (validar en el servidor)
 - Token del invitado válido **y** perteneciente a esa posada.
@@ -143,7 +149,8 @@ Escenas (cambian por el estado recibido por socket, con transiciones suaves):
 Si se pierde la conexión: indicador discreto "Reconectando…" y al volver se pide el **snapshot completo** (sin perder la escena).
 
 ### 6.1 Ceremonia de premiación
-- La controla el admin desde su celular: **Siguiente ▶**, **Anterior ◀** y **Modo automático** (avanza cada N segundos, configurable).
+- La controla el admin desde su celular: **Siguiente ▶**, **Anterior ◀** y **Modo automático** (avanza cada N segundos, configurable; por defecto 8; el servidor lleva el timer y lo recupera tras reiniciar).
+- **Granularidad de los pasos**: cada "Siguiente" muestra un grupo completo (intro · 10→8 · 7→4); dentro del grupo los lugares aparecen solos, uno por uno. El **podio son 3 pasos** separados (3.º, 2.º, 1.º). Los empatados se revelan juntos en el mismo paso.
 - Al entrar en `ceremonia`, el servidor **calcula y congela** la secuencia de pasos y la guarda (así, si la TV se recarga o el servidor se reinicia, se retoma en el mismo paso: `ceremonia_paso`).
 - Para **cada categoría** (en su orden, excepto las omitidas):
   1. Intro de la categoría (emoji gigante + nombre + redoble de tambores).
@@ -238,19 +245,22 @@ Rutas de páginas: `/` (landing), `/admin`, `/owner`, `/tv/:slug`, `/p/:slug` (E
 ### 9.3 Modelo de datos (SQLite)
 ```sql
 usuarios(id, rol TEXT CHECK(rol IN ('owner','admin')), usuario TEXT UNIQUE, nombre, telefono,
-         password_hash, debe_cambiar_password INTEGER, activo INTEGER, creado_en, ultimo_acceso)
+         password_hash, debe_cambiar_password INTEGER, activo INTEGER, sesion_version INTEGER,
+         creado_en, ultimo_acceso)   -- sesion_version va en el JWT; se incrementa al restablecer/desactivar
 configuracion(clave TEXT PRIMARY KEY, valor TEXT)            -- whatsapp_contacto, etc.
 posadas(id, admin_id → usuarios ON DELETE RESTRICT, slug UNIQUE, tv_key, nombre, titulo, anio,
         fecha, hora, lugar, anfitrion, mensaje_bienvenida, tema, qr_config TEXT(JSON),
         timer_segundos, permitir_autovoto, max_invitados,
         estado CHECK(estado IN ('borrador','registro','votacion','ceremonia','finalizada')),
         categoria_actual_id, ceremonia_pasos TEXT(JSON), ceremonia_paso INTEGER,
+        ceremonia_auto INTEGER, ceremonia_auto_segundos INTEGER,
         creado_en, actualizado_en)
 categorias(id, posada_id → posadas ON DELETE CASCADE, nombre, emoji, descripcion, orden,
+           timer_segundos CHECK(timer_segundos IN (60,120)),
            estado CHECK(estado IN ('pendiente','votando','cerrada','omitida')),
            abierta_en, cierra_en, cerrada_en, cierre_motivo)
 invitados(id, posada_id → posadas ON DELETE CASCADE, nombre, nombre_normalizado, foto_archivo,
-          token_hash UNIQUE, ausente INTEGER DEFAULT 0, creado_en,
+          token_hash UNIQUE, ausente INTEGER DEFAULT 0, reingreso_hash, reingreso_expira, creado_en,
           UNIQUE(posada_id, nombre_normalizado))
 votos(id, posada_id → posadas ON DELETE CASCADE, categoria_id → categorias ON DELETE CASCADE,
       votante_id → invitados ON DELETE CASCADE, nominado_id → invitados ON DELETE CASCADE, creado_en,
@@ -262,8 +272,8 @@ votos(id, posada_id → posadas ON DELETE CASCADE, categoria_id → categorias O
 - **Auth**: `POST /auth/login`, `POST /auth/logout`, `POST /auth/cambiar-password`, `GET /auth/yo`.
 - **Público**: `GET /publico/contacto` (número de WhatsApp para "olvidé mi contraseña").
 - **Dueño** (`rol=owner`): `GET|POST /owner/admins`, `PATCH /owner/admins/:id` (nombre, teléfono, activo), `POST /owner/admins/:id/restablecer-password`, `GET /owner/posadas`, `DELETE /owner/posadas/:id`, `GET|PUT /owner/configuracion`.
-- **Admin** (solo sus posadas): `GET|POST /posadas`, `GET|PATCH /posadas/:id`, `POST /posadas/:id/regenerar-codigo`, `POST /posadas/:id/regenerar-tv`, `GET /posadas/:id/qr.png`, `GET /posadas/:id/qr.svg`, CRUD `/posadas/:id/categorias` + `PUT /posadas/:id/categorias/orden`, `GET /categorias/sugerencias`, `GET /posadas/:id/invitados`, `PATCH /posadas/:id/invitados/:invId` (nombre, ausente), `DELETE /posadas/:id/invitados/:invId` (solo en registro), `DELETE /posadas/:id/invitados/:invId/foto`, `POST /posadas/:id/control` con `{ accion }`: `abrir_registro | pausar_registro | iniciar_votacion | forzar_cierre | omitir_categoria | ceremonia_siguiente | ceremonia_anterior | ceremonia_auto | finalizar`.
-- **Invitado** (`/p/:slug`): `GET /p/:slug` (datos públicos + estado), `POST /p/:slug/registro` (multipart: nombre + foto opcional → token), `POST /p/:slug/foto` (cambiar selfie, con token), `GET /p/:slug/yo` (con token), `GET /p/:slug/mis-premios` (en `finalizada`).
+- **Admin** (solo sus posadas): `GET|POST /posadas`, `GET|PATCH /posadas/:id`, `POST /posadas/:id/regenerar-codigo`, `POST /posadas/:id/regenerar-tv`, `GET /posadas/:id/qr.png`, `GET /posadas/:id/qr.svg`, CRUD `/posadas/:id/categorias` + `PUT /posadas/:id/categorias/orden`, `GET /categorias/sugerencias`, `GET /posadas/:id/invitados`, `PATCH /posadas/:id/invitados/:invId` (nombre, ausente), `DELETE /posadas/:id/invitados/:invId` (solo en registro), `DELETE /posadas/:id/invitados/:invId/foto`, `POST /posadas/:id/invitados/:invId/reingreso` (genera código de reingreso), `POST /posadas/:id/control` con `{ accion }`: `abrir_registro | pausar_registro | iniciar_votacion | forzar_cierre | omitir_categoria | agregar_tiempo | ceremonia_siguiente | ceremonia_anterior | ceremonia_auto | finalizar`.
+- **Invitado** (`/p/:slug`): `GET /p/:slug` (datos públicos + estado), `POST /p/:slug/registro` (multipart: nombre + foto opcional → token), `POST /p/:slug/foto` (cambiar selfie, con token), `GET /p/:slug/yo` (con token), `POST /p/:slug/reingreso` (`{ codigo }` → token nuevo), `GET /p/:slug/mis-premios` (en `finalizada`).
 - **Media**: `GET /media/:archivo` sirve selfies con nombre de archivo aleatorio no adivinable (`randomBytes(16)`), `Cache-Control` adecuado.
 - `GET /health` para el healthcheck de Docker.
 
@@ -280,7 +290,7 @@ El token del invitado viaja en el header `Authorization: Bearer <token>` (REST) 
   - `estado`: **snapshot completo e idempotente** con `version` incremental y `serverNow`. Hay variantes por rol (TV / invitado / admin). El del invitado incluye `yaVoto` para la categoría actual. Nunca incluye conteos de votos antes de la ceremonia (salvo el admin, ver abajo).
   - `invitado:nuevo`, `voto:progreso` (cuántos y qué invitados ya votaron, sin a quién), `categoria:transicion`, `ceremonia:paso` (datos ya resueltos del paso: nombres, fotos, votos, posiciones).
 - Cliente → servidor: `votar` `{ categoriaId, nominadoId }` con ack `{ ok, error? }`; `estado:pedir` (al reconectar).
-- Admin: puede ver el conteo en vivo por nominado **solo si activa** el interruptor "Ver conteo en vivo" (oculto por defecto para que el admin también disfrute la sorpresa).
+- Admin: puede ver el conteo en vivo por nominado **solo si activa** el interruptor "Ver conteo en vivo" (oculto por defecto para que el admin también disfrute la sorpresa). Para no permitir deducir quién votó por quién, el conteo se envía **en lotes cada 10 s** (no voto por voto) y solo a los sockets de admin que activaron el interruptor (sala `posada:{id}:conteo`).
 - Rate limit en el evento `votar` por socket (p. ej. 5 por segundo).
 - Toda la lógica de estado vive en servicios del servidor; las rutas y los sockets solo la invocan y luego difunden los snapshots.
 
@@ -333,7 +343,8 @@ TZ=America/Mexico_City
 7. No se puede iniciar la votación con < 3 invitados o 0 categorías.
 8. Voto: token de otra posada rechazado; doble voto rechazado; autovoto bloqueado cuando corresponde; voto en categoría no activa rechazado.
 9. Cierre automático cuando vota el último del quórum, con avance automático a la siguiente categoría; los ausentes no cuentan en el quórum.
-10. Cierre por temporizador (usar un timer corto en pruebas) y recuperación de timers tras reiniciar.
+10. Cierre por temporizador (usar un timer corto en pruebas) y recuperación de timers tras reiniciar; "+30 s" extiende el cierre; tiempos fuera de {60, 120} rechazados.
+10b. Reingreso: el código es de un solo uso, caduca, invalida el token anterior y conserva los votos.
 11. Ranking: empates (1, 1, 3), corte en el lugar 10 con empate, solo invitados con ≥ 1 voto, grupos que se ajustan con < 10 lugares, desempate del ranking general.
 12. La secuencia de la ceremonia se congela y se puede retomar en el mismo paso.
 13. Ningún snapshot de invitado o TV expone conteos ni quién votó por quién antes de la ceremonia.
