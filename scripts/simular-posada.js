@@ -5,12 +5,13 @@
 //
 // Opciones:
 //   --url URL           servidor (por defecto http://localhost:3000)
-//   --invitados N       invitados a registrar (por defecto 8)
-//   --categorias N      categorías sugeridas a agregar (por defecto 3)
+//   --invitados N       invitados a registrar (por defecto 15, máximo 30)
+//   --categorias N      categorías sugeridas a agregar (por defecto 5; "todas" agrega las 13)
 //   --fotos             genera una selfie de colores para cada invitado (con sharp)
 //   --votar             inicia la votación y cada invitado vota al azar hasta terminar
 //   --lento             registra y vota con más pausa (para ver las animaciones en la TV)
 //   --ceremonia         al terminar la votación, corre la ceremonia en modo automático hasta el final
+//   --completa          atajo de --fotos --votar --ceremonia (la posada entera, de principio a fin)
 //   --posada ID         usa una posada existente en vez de crear una
 //
 // El admin debe existir y ya haber cambiado su contraseña temporal.
@@ -22,8 +23,9 @@ const { values: opt } = parseArgs({
     url: { type: 'string', default: 'http://localhost:3000' },
     usuario: { type: 'string' },
     password: { type: 'string' },
-    invitados: { type: 'string', default: '8' },
-    categorias: { type: 'string', default: '3' },
+    invitados: { type: 'string', default: '15' },
+    categorias: { type: 'string', default: '5' },
+    completa: { type: 'boolean', default: false },
     fotos: { type: 'boolean', default: false },
     votar: { type: 'boolean', default: false },
     lento: { type: 'boolean', default: false },
@@ -32,8 +34,10 @@ const { values: opt } = parseArgs({
   },
 });
 
+if (opt.completa) Object.assign(opt, { fotos: true, votar: true, ceremonia: true });
+
 if (!opt.usuario || !opt.password) {
-  console.error('Uso: node scripts/simular-posada.js --usuario USUARIO --password CLAVE [--invitados 8] [--categorias 3] [--fotos] [--votar]');
+  console.error('Uso: node scripts/simular-posada.js --usuario USUARIO --password CLAVE [--invitados 15] [--categorias 5|todas] [--fotos] [--votar] [--ceremonia] [--completa]');
   process.exit(1);
 }
 
@@ -93,7 +97,8 @@ async function main() {
     const hora = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
     posada = (await api('POST', '/api/posadas', { nombre: `Prueba ${hora}` })).posada;
     const { sugerencias } = await api('GET', '/api/categorias/sugerencias');
-    const elegidas = sugerencias.slice(0, Number(opt.categorias)).map(({ nombre, emoji }) => ({ nombre, emoji }));
+    const cuantas = opt.categorias === 'todas' ? sugerencias.length : Number(opt.categorias);
+    const elegidas = sugerencias.slice(0, cuantas).map(({ nombre, emoji }) => ({ nombre, emoji }));
     if (elegidas.length) await api('POST', `/api/posadas/${posada.id}/categorias/lote`, { categorias: elegidas });
   }
   console.log(`📺 TV:     ${posada.urlTv}`);
@@ -141,7 +146,7 @@ async function main() {
       if (!c || snap.yaVoto || votadaEn === c.id) return;
       votadaEn = c.id;
       // Espera a que abra y "piensa" un rato; algunos se tardan de más.
-      const espera = Math.max(0, c.abiertaEn - snap.serverNow) + azar(1500, Math.random() < 0.15 ? 50_000 : 9000) * factor;
+      const espera = Math.max(0, c.abiertaEn - snap.serverNow) + azar(1500, Math.random() < 0.05 ? 40_000 : 9000) * factor;
       await pausa(espera);
       const opciones = ids.filter((id) => permitirAutovoto || id !== invitado.id);
       const nominadoId = opciones[Math.floor(Math.random() * opciones.length)];

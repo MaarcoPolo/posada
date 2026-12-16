@@ -1,0 +1,41 @@
+# Producción:
+#   docker compose --profile caddy up -d --build     # app + Caddy con HTTPS automático (puertos 80/443)
+#   docker compose up -d --build                     # solo la app, si ya tienes tu propio proxy (Nginx/Traefik)
+services:
+  app:
+    build: .
+    image: posada-premios:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /data
+    volumes:
+      - posada_data:/data
+    # Solo en localhost: el acceso público entra por Caddy o por tu proxy.
+    ports:
+      - "127.0.0.1:${PUERTO_LOCAL:-3000}:3000"
+    stop_grace_period: 10s
+
+  caddy:
+    image: caddy:2
+    profiles: ["caddy"]
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  posada_data:
+  caddy_data:
+  caddy_config:

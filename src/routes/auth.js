@@ -17,14 +17,14 @@ export function rutasAuth(ctx) {
     res.json({ usuario: usuarioPublico(u) });
   });
 
-  r.post('/logout', (req, res) => {
+  r.post('/logout', validar(), (req, res) => {
     quitarCookieSesion(res, config);
     res.status(204).end();
   });
 
   const conSesion = requiereSesion(ctx, { permitirPasswordTemporal: true });
 
-  r.get('/yo', conSesion, (req, res) => {
+  r.get('/yo', conSesion, validar(), (req, res) => {
     res.json({ usuario: usuarioPublico(req.usuario) });
   });
 
