@@ -6,6 +6,7 @@ import { manejarError } from '../lib/sesion.js';
 import { conectarPosada } from '../lib/socket.js';
 import { pestanaCategorias } from './categorias.js';
 import { pestanaDatos } from './datos.js';
+import { pestanaEnVivo } from './envivo.js';
 import { pestanaInvitados } from './invitados.js';
 import { pestanaQr } from './qr.js';
 
@@ -14,11 +15,14 @@ const PESTANAS = [
   { id: 'categorias', etiqueta: '🏆 Categorías', contador: (p) => p.totales.categorias, render: pestanaCategorias },
   { id: 'invitados', etiqueta: '👥 Invitados', contador: (p) => p.totales.invitados, render: pestanaInvitados },
   { id: 'qr', etiqueta: '📱 QR y TV', render: pestanaQr },
+  { id: 'envivo', etiqueta: '🔴 En vivo', render: pestanaEnVivo },
 ];
 
 export async function vistaPosada(contenido, id, pestanaId) {
   let posada = (await get(`/api/posadas/${id}`)).posada;
-  const pestana = PESTANAS.find((p) => p.id === pestanaId) ?? PESTANAS[0];
+  // Sin pestaña en la URL: durante la votación o la ceremonia se abre "En vivo".
+  const porDefecto = ['votacion', 'ceremonia'].includes(posada.estado) ? 'envivo' : 'datos';
+  const pestana = PESTANAS.find((p) => p.id === (pestanaId ?? porDefecto)) ?? PESTANAS[0];
   const cabeza = h('header', { class: 'editor-cabeza' });
   const nav = h('nav', { class: 'pestanas', 'aria-label': 'Secciones de la posada' });
   const panel = h('section', { 'aria-live': 'polite' });
@@ -51,6 +55,13 @@ export async function vistaPosada(contenido, id, pestanaId) {
       limpiezas.push(() => oyentes.delete(fn));
       if (snap) fn(snap);
     },
+    /** Suscribe fn a un evento del socket de admin; se da de baja sola al salir de la vista. */
+    alEvento(evento, fn) {
+      conexion.socket.on(evento, fn);
+      limpiezas.push(() => conexion.socket.off(evento, fn));
+    },
+    /** Hora estimada del servidor (para cuentas regresivas). */
+    ahora: () => conexion.ahora(),
     socket: null,
   };
 
@@ -116,7 +127,8 @@ export async function vistaPosada(contenido, id, pestanaId) {
         { class: 'boton contorno', type: 'button', on: { click: () => control('pausar_registro', b) } },
         '⏸️ Pausar registro',
       );
-      return b;
+      const votar = pestana.id !== 'envivo' && h('a', { class: 'boton primario', href: `#/posada/${id}/envivo` }, '🗳️ Ir a votar');
+      return [b, votar];
     }
     return null;
   }

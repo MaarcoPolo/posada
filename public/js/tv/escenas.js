@@ -1,5 +1,6 @@
-// Escenas de votación, ceremonia y final (se completan en las fases 4 y 5).
+// Escenas de votación, ceremonia y final (ceremonia y final se completan en la fase 5).
 import { h } from '../lib/dom.js';
+import { escenaVotacion } from './votacion.js';
 
 function escenaSimple(emoji, titulo) {
   return () => {
@@ -14,7 +15,7 @@ function escenaSimple(emoji, titulo) {
 }
 
 export const ESCENAS_EXTRA = {
-  votacion: escenaSimple('🗳️', '¡Empezó la votación!'),
+  votacion: escenaVotacion,
   ceremonia: escenaSimple('🏆', 'Ceremonia de premiación'),
   finalizada: escenaSimple('🎄', '¡Feliz Navidad!'),
 };

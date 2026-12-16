@@ -14,7 +14,8 @@ import { iniciarSockets } from '../src/sockets/index.js';
 export const OWNER = { usuario: 'dueno', password: 'Dueno-Secreto-123' };
 
 /** Levanta una app aislada con su propia BD temporal. Llamar a cerrar() al terminar. */
-export function crearEntorno(envExtra = {}) {
+/** extra: propiedades del ctx para las pruebas (p. ej. tiempos acelerados). */
+export function crearEntorno(envExtra = {}, extra = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'posada-test-'));
   const config = cargarConfig({
     NODE_ENV: 'test',
@@ -28,13 +29,14 @@ export function crearEntorno(envExtra = {}) {
   const logger = crearLogger(config);
   const db = abrirDb(config.dataDir);
   sembrarOwner(db, config, logger);
-  const ctx = { config, db, logger };
+  const ctx = { config, db, logger, ...extra };
   const app = crearApp(ctx);
   return {
     ...ctx,
     ctx,
     app,
     cerrar() {
+      ctx.timers?.detenerTodo?.();
       db.close();
       rmSync(dir, { recursive: true, force: true });
     },
@@ -76,8 +78,8 @@ export async function crearPosada(agente, datos = { nombre: 'Familia Olivares' }
 }
 
 /** Entorno con servidor HTTP real escuchando (para Socket.io). cerrar() es asíncrono. */
-export async function crearEntornoConServidor(envExtra = {}) {
-  const env = crearEntorno(envExtra);
+export async function crearEntornoConServidor(envExtra = {}, extra = {}) {
+  const env = crearEntorno(envExtra, extra);
   const http = createServer(env.app);
   iniciarSockets(env.ctx, http);
   await new Promise((r) => http.listen(0, '127.0.0.1', r));
@@ -89,6 +91,7 @@ export async function crearEntornoConServidor(envExtra = {}) {
     url,
     async cerrar() {
       env.ctx.timers?.detenerTodo?.();
+      env.ctx.detenerConteo?.();
       env.ctx.io.close();
       await new Promise((r) => http.close(r));
       cerrarBase();

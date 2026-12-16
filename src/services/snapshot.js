@@ -18,8 +18,9 @@ function estadoVotacion(db, p, categorias) {
   const actual = categorias.find((c) => c.estado === 'votando');
   if (p.estado !== 'votacion' || !actual) return null;
   const activas = categorias.filter((c) => c.estado !== 'omitida');
+  // Ordenados por id (no por hora) para no dar pistas de quién votó cuándo.
   const votaron = db
-    .prepare('SELECT votante_id FROM votos WHERE categoria_id = ? ORDER BY creado_en')
+    .prepare('SELECT votante_id FROM votos WHERE categoria_id = ? ORDER BY votante_id')
     .all(actual.id)
     .map((v) => v.votante_id);
   const quorum = db.prepare('SELECT COUNT(*) n FROM invitados WHERE posada_id = ? AND ausente = 0').get(p.id).n;
@@ -51,6 +52,7 @@ export function snapshotBase(ctx, posadaId) {
       orden: c.orden,
       estado: c.estado,
       timerSegundos: c.timer_segundos,
+      cierreMotivo: c.cierre_motivo,
     })),
     votacion: estadoVotacion(db, p, categorias),
     ceremonia: ctx.ceremonia?.snapshot?.(p) ?? null,

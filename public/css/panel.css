@@ -832,3 +832,192 @@
 .seccion input[type='search'] {
   max-width: 22rem;
 }
+
+/* ---------- En vivo (admin) ---------- */
+
+.envivo {
+  display: grid;
+  gap: 1rem;
+}
+.envivo .boton-grande {
+  min-height: 56px;
+  font-size: 1.15rem;
+  justify-self: start;
+  padding-inline: 1.6rem;
+}
+.checklist {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+.checklist li > span {
+  font-size: 1.3rem;
+}
+.checklist li div {
+  display: grid;
+}
+.checklist li.falta {
+  border-color: var(--peligro);
+}
+.actual {
+  display: grid;
+  gap: 0.9rem;
+}
+.actual-cabeza {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+}
+.actual-cabeza h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.actual-cabeza p {
+  margin: 0;
+}
+.actual-emoji {
+  font-size: 2.8rem;
+  line-height: 1;
+}
+.reloj-admin {
+  min-width: 6rem;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.reloj-admin.urgente {
+  background: var(--peligro);
+  color: #fff;
+}
+.progreso-admin,
+.barra-pista {
+  display: block;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--superficie-2);
+}
+.progreso-relleno,
+.barra-valor {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--secundario), var(--acento));
+  transition: width 0.4s ease-out;
+}
+.actual > p {
+  margin: 0;
+}
+.acciones-vivo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.faltan h3 {
+  margin: 0.4rem 0 0.2rem;
+  font-size: 1.05rem;
+}
+.faltan > p {
+  margin: 0 0 0.6rem;
+}
+.lista-faltan {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista-faltan li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+.lista-faltan li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar-mini {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.conteo {
+  display: grid;
+  gap: 0.75rem;
+}
+.barras {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.barras li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) 1fr 2.5rem;
+  align-items: center;
+  gap: 0.6rem;
+}
+.barra-nombre {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.barras strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lista-vivo {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.lista-vivo li {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radio);
+}
+.lista-vivo li.cat-votando {
+  background: color-mix(in srgb, var(--acento) 16%, transparent);
+  font-weight: 800;
+}
+.lista-vivo li.cat-omitida .cat-nombre {
+  text-decoration: line-through;
+  color: var(--texto-suave);
+}
+.mensaje-centro {
+  text-align: center;
+  padding: 2rem 1rem;
+}
+.mensaje-centro .emoji-grande {
+  margin: 0;
+  font-size: 3.5rem;
+}

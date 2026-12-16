@@ -300,10 +300,246 @@
   }
 }
 
+/* ---------- Votando ---------- */
+.vt {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 1.6vw;
+  min-height: 0;
+}
+.vt-cabeza {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3vw;
+}
+.vt-titulo {
+  display: grid;
+  gap: 0.6vw;
+  min-width: 0;
+}
+.vt-numero {
+  justify-self: start;
+  padding: 0.3vw 1.2vw;
+  border-radius: 999px;
+  font-size: 1.6vw;
+  font-weight: 900;
+  background: var(--superficie-2);
+  color: var(--texto-suave);
+}
+.vt-categoria {
+  display: flex;
+  align-items: center;
+  gap: 1.6vw;
+}
+.vt-emoji {
+  font-size: 7vw;
+  line-height: 1;
+  animation: flotar 3s ease-in-out infinite;
+}
+@keyframes flotar {
+  50% {
+    transform: translateY(-0.6vw) rotate(-4deg);
+  }
+}
+.vt-nombre {
+  font-size: 4.6vw;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.vt-descripcion {
+  font-size: 1.8vw;
+  color: var(--texto-suave);
+}
+.vt-reloj {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 15vw;
+  aspect-ratio: 1;
+}
+.vt-reloj svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.vt-pista {
+  fill: color-mix(in srgb, var(--superficie) 80%, transparent);
+  stroke: var(--superficie-2);
+  stroke-width: 7;
+}
+.vt-arco {
+  fill: none;
+  stroke: var(--acento);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 0.25s linear,
+    stroke 0.3s;
+}
+.vt-tiempo {
+  position: relative;
+  font-size: 4.2vw;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.vt-reloj.urgente .vt-arco {
+  stroke: var(--peligro);
+}
+.vt-reloj.critico {
+  animation: latido 1s ease-in-out infinite;
+}
+.vt-reloj.critico .vt-tiempo {
+  color: var(--peligro);
+}
+@keyframes latido {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.1);
+  }
+}
+.vt-progreso {
+  display: grid;
+  gap: 0.6vw;
+}
+.vt-progreso-texto {
+  font-size: 2.2vw;
+  font-weight: 800;
+}
+.vt-progreso-texto strong {
+  color: var(--acento);
+  font-size: 3vw;
+}
+.vt-barra {
+  height: 1.3vw;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--superficie-2);
+}
+.vt-barra-relleno {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--secundario), var(--acento));
+  transition: width 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.vt-caras {
+  grid-column: auto;
+  justify-content: center;
+}
+.vt-caras .cara {
+  position: relative;
+  opacity: 0.38;
+  filter: grayscale(0.85);
+  transition:
+    opacity 0.4s,
+    filter 0.4s,
+    transform 0.4s;
+}
+.vt-caras .cara .avatar {
+  box-shadow: 0 0 0 0.2vw var(--borde);
+}
+.vt-caras .cara.ausente {
+  opacity: 0.15;
+}
+.vt-caras .cara.voto {
+  opacity: 1;
+  filter: none;
+}
+.vt-caras .cara.voto .avatar {
+  box-shadow:
+    0 0 0 0.25vw var(--acento),
+    0 0 1.6vw color-mix(in srgb, var(--acento) 55%, transparent);
+}
+.vt-caras .cara.recien {
+  animation: encender 0.9s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes encender {
+  40% {
+    transform: scale(1.25);
+  }
+}
+.palomita {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: calc(var(--tam, 7vw) * 0.2);
+  background: var(--exito);
+  color: #fff;
+  box-shadow: 0 0 0 0.2vw var(--fondo);
+  transform: scale(0);
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.cara.voto .palomita {
+  transform: scale(1);
+}
+.vt-transicion {
+  /* absolute + márgenes negativos: la animación de entrada de la escena (transform) atraparía a un fixed. */
+  position: absolute;
+  inset: -4.5vw -4vw -3vw;
+  z-index: 10;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1vw;
+  text-align: center;
+  background: radial-gradient(circle at center, var(--fondo-2), var(--fondo) 75%);
+  animation: aparecer 0.4s ease-out both;
+}
+.vt-transicion[hidden] {
+  display: none;
+}
+.vt-tr-chico {
+  font-size: 3vw;
+  font-weight: 900;
+  color: var(--texto-suave);
+}
+.vt-tr-emoji {
+  font-size: 12vw;
+  line-height: 1.1;
+  animation: entrar-emoji 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes entrar-emoji {
+  from {
+    transform: scale(0.3) rotate(-25deg);
+    opacity: 0;
+  }
+}
+.vt-tr-nombre {
+  max-width: 80vw;
+  font-family: var(--fuente-display);
+  font-size: 6vw;
+  line-height: 1.05;
+  color: var(--acento);
+}
+.vt-tr-cuenta {
+  font-size: 6vw;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cara.nueva,
   .cara.nueva .avatar,
-  .contador.salto strong {
+  .contador.salto strong,
+  .vt-emoji,
+  .vt-reloj.critico,
+  .vt-caras .cara.recien,
+  .vt-tr-emoji {
     animation: none;
   }
 }

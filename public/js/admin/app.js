@@ -13,7 +13,7 @@ async function enrutar() {
   const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   try {
     if (partes[0] === 'posada' && /^\d+$/.test(partes[1] ?? '')) {
-      limpiarVista = await vistaPosada(contenido, Number(partes[1]), partes[2] ?? 'datos');
+      limpiarVista = await vistaPosada(contenido, Number(partes[1]), partes[2]);
     } else {
       document.documentElement.dataset.tema = 'clasica';
       await vistaLista(contenido);

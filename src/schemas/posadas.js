@@ -77,7 +77,14 @@ export const queryQr = z.strictObject({
   descargar: z.literal('1').optional(),
 });
 
-export const ACCIONES_CONTROL = ['abrir_registro', 'pausar_registro'];
+export const ACCIONES_CONTROL = [
+  'abrir_registro',
+  'pausar_registro',
+  'iniciar_votacion',
+  'forzar_cierre',
+  'omitir_categoria',
+  'agregar_tiempo',
+];
 
 export const control = z.strictObject({
   accion: z.enum(ACCIONES_CONTROL, { error: 'Acción desconocida' }),

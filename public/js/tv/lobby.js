@@ -3,23 +3,7 @@ import { avatar } from '../lib/avatar.js';
 import { h } from '../lib/dom.js';
 import { fechaLarga, horaBonita } from '../lib/formato.js';
 import { sfx } from '../lib/sfx.js';
-
-/**
- * Busca el tamaño de cara más grande con el que caben n caras en el mosaico.
- * Devuelve { tam (px), conNombre }.
- */
-function medirCaras(n, ancho, alto, vw) {
-  const hueco = 0.8 * vw;
-  const maximo = 9 * vw;
-  for (let tam = maximo; tam >= 2.2 * vw; tam -= 2) {
-    const conNombre = tam >= 4.2 * vw;
-    const alturaNombre = conNombre ? 1.9 * vw : 0;
-    const columnas = Math.max(1, Math.floor((ancho + hueco) / (tam + hueco)));
-    const filas = Math.ceil(n / columnas);
-    if (filas * (tam + alturaNombre + hueco) - hueco <= alto) return { tam, conNombre };
-  }
-  return { tam: 2.2 * vw, conNombre: false };
-}
+import { ajustarMosaico } from './caras.js';
 
 export function escenaLobby() {
   const titulo = h('h1', { class: 'titulo-display' });
@@ -43,10 +27,7 @@ export function escenaLobby() {
   /** Ajusta --tam al espacio disponible y oculta los nombres si no caben. */
   function ajustar(n) {
     ultimoN = n;
-    const vw = innerWidth / 100;
-    const { tam, conNombre } = medirCaras(n, mosaico.clientWidth || innerWidth * 0.5, mosaico.clientHeight || innerHeight * 0.3, vw);
-    mosaico.style.setProperty('--tam', `${tam}px`);
-    mosaico.classList.toggle('sin-nombres', !conNombre);
+    ajustarMosaico(mosaico, n);
   }
   const alCambiarTamano = () => ajustar(ultimoN);
   addEventListener('resize', alCambiarTamano);

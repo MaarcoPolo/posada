@@ -5,6 +5,7 @@ import { validar } from '../middleware/validate.js';
 import * as s from '../schemas/posadas.js';
 import * as posadas from '../services/posadas.js';
 import { leerQrConfig, qrPng, qrSvg } from '../services/qr.js';
+import * as votacion from '../services/votacion.js';
 import { rutasCategorias } from './categorias.js';
 import { rutasInvitados } from './invitados.js';
 
@@ -68,6 +69,10 @@ export function rutasPosadas(ctx) {
     const acciones = {
       abrir_registro: posadas.abrirRegistro,
       pausar_registro: posadas.pausarRegistro,
+      iniciar_votacion: votacion.iniciarVotacion,
+      forzar_cierre: votacion.forzarCierre,
+      omitir_categoria: votacion.omitirCategoria,
+      agregar_tiempo: votacion.agregarTiempo,
     };
     const p = acciones[req.datos.body.accion](ctx, req.posada);
     avisar(p);

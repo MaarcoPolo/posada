@@ -1,6 +1,7 @@
-// Vistas del invitado para votación, ceremonia y final (se completan en las fases 4 y 5).
+// Vistas del invitado para votación, ceremonia y final (ceremonia y final se completan en la fase 5).
 import { h } from '../lib/dom.js';
 import { mensajeEstado, portada } from './comun.js';
+import { vistaVotacion } from './votacion.js';
 
 function vistaSimple(emoji, titulo, texto) {
   return () => {
@@ -15,7 +16,7 @@ function vistaSimple(emoji, titulo, texto) {
 }
 
 export const VISTAS_EXTRA = {
-  votacion: vistaSimple('🗳️', '¡Empezó la votación!', 'Prepárate…'),
+  votacion: vistaVotacion,
   ceremonia: vistaSimple('📺', '¡Mira la pantalla!', 'Está por empezar la ceremonia de premiación.'),
   finalizada: vistaSimple('🎄', '¡Feliz Navidad!', 'Gracias por venir a la posada.'),
 };

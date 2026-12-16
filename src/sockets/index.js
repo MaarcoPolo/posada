@@ -4,6 +4,7 @@ import { obtenerPosada } from '../services/posadas.js';
 import { snapshotBase, snapshotPara } from '../services/snapshot.js';
 import { autenticarSocket, sala, salaInvitado } from './auth.js';
 import { enviarEstado, registrarHandlers } from './handlers.js';
+import { handlersVotacion, iniciarVotacionSockets } from './votacion.js';
 
 /** Solo se aceptan conexiones del mismo origen (si el navegador manda Origin). */
 function origenValido(req) {
@@ -39,6 +40,7 @@ export function iniciarSockets(ctx, servidorHttp) {
     pingTimeout: 20_000,
   });
   ctx.io = io;
+  ctx.handlersExtra = [...(ctx.handlersExtra ?? []), handlersVotacion];
 
   io.use(autenticarSocket(ctx));
   io.on('connection', (socket) => {
@@ -49,17 +51,25 @@ export function iniciarSockets(ctx, servidorHttp) {
     enviarEstado(ctx, socket);
   });
 
-  // Varios cambios en el mismo tick se agrupan en una sola difusión.
+  // Varios cambios seguidos se agrupan: como mucho una difusión por posada cada INTERVALO_MS
+  // (cuando 60 invitados votan a la vez no se mandan 60 × 60 snapshots).
+  const INTERVALO_MS = ctx.tiempos?.difusionMs ?? 200;
   const pendientes = new Set();
+  const ultima = new Map();
   const programar = (posadaId) => {
     if (pendientes.has(posadaId)) return;
     pendientes.add(posadaId);
-    setImmediate(() => {
+    const espera = Math.max(0, (ultima.get(posadaId) ?? 0) + INTERVALO_MS - Date.now());
+    const enviar = () => {
       pendientes.delete(posadaId);
+      ultima.set(posadaId, Date.now());
       difundirEstado(ctx, posadaId).catch((err) => ctx.logger.error({ err, posadaId }, 'Error al difundir estado'));
-    });
+    };
+    if (espera === 0) setImmediate(enviar);
+    else setTimeout(enviar, espera).unref();
   };
   ctx.difundir = programar;
+  ctx.detenerConteo = iniciarVotacionSockets(ctx);
 
   const ev = ctx.eventos;
   ev.on('posada:cambio', programar);

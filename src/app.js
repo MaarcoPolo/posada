@@ -12,6 +12,8 @@ import { rutasOwner } from './routes/owner.js';
 import { rutasPosadas } from './routes/posadas.js';
 import { rutasMedia } from './routes/media.js';
 import { rutasInvitado, rutasPublico } from './routes/publico.js';
+import { crearTimers } from './services/timers.js';
+import { evaluarQuorum } from './services/votacion.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const PUBLIC = join(RAIZ, 'public');
@@ -49,6 +51,9 @@ export function crearApp(ctx) {
   const { config, logger } = ctx;
   // Bus de eventos interno: los servicios avisan cambios y los sockets/timers reaccionan.
   ctx.eventos ??= new EventEmitter();
+  ctx.timers ??= crearTimers();
+  // Marcar ausente al último que faltaba por votar cierra la categoría.
+  ctx.eventos.on('invitado:ausente', (posadaId) => evaluarQuorum(ctx, posadaId));
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');

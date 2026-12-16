@@ -184,3 +184,120 @@ label.boton > input[type='file'] {
   border: 1px solid var(--borde-fuerte);
   box-shadow: var(--sombra);
 }
+
+/* ---------- Votación ---------- */
+.votacion {
+  display: grid;
+  gap: 0.9rem;
+  padding-top: 0.5rem;
+}
+.vot-cabeza {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0;
+  background: linear-gradient(var(--fondo) 70%, transparent);
+}
+.vot-cabeza .chip {
+  font-size: 0.95rem;
+}
+.reloj {
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  min-width: 5.5rem;
+  justify-content: center;
+}
+.reloj.urgente {
+  background: var(--peligro);
+  color: #fff;
+  animation: pulso 0.8s ease-in-out infinite;
+}
+.vot-categoria {
+  text-align: center;
+}
+.vot-emoji {
+  display: block;
+  font-size: 3.6rem;
+  line-height: 1.1;
+}
+.vot-nombre {
+  margin: 0.2rem 0;
+  font-size: clamp(1.4rem, 6.5vw, 1.9rem);
+  line-height: 1.15;
+}
+.vot-pregunta {
+  margin: 0 0 0.6rem;
+  font-size: 1.1rem;
+  text-align: center;
+  color: var(--texto-suave);
+}
+.vot-buscar {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+.nominados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+  gap: 0.65rem;
+  padding-bottom: 2rem;
+}
+.nominado {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 0.7rem 0.4rem 0.6rem;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-grande);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.12s,
+    border-color 0.12s;
+}
+.nominado:active {
+  transform: scale(0.95);
+  border-color: var(--acento);
+}
+.nominado:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.nominado .avatar {
+  width: 4.6rem;
+}
+.nominado span {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vot-confirmar {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem 1.1rem;
+  text-align: center;
+}
+.vot-confirmar .selfie-marco {
+  width: 9rem;
+}
+.vot-confirmar h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.vot-confirmar strong {
+  color: var(--acento);
+}
+.vot-acciones {
+  display: grid;
+  width: 100%;
+  gap: 0.6rem;
+}
