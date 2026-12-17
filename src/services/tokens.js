@@ -38,3 +38,11 @@ export function cadenaAleatoria(longitud, alfabeto = ALFABETO) {
   for (let i = 0; i < longitud; i++) s += alfabeto[randomInt(alfabeto.length)];
   return s;
 }
+
+/** Código de 4 dígitos para abrir la TV con el control remoto. Es único entre todas las posadas. */
+export function codigoTvUnico(db) {
+  for (;;) {
+    const codigo = cadenaAleatoria(4, '0123456789');
+    if (!db.prepare('SELECT 1 FROM posadas WHERE tv_codigo = ?').get(codigo)) return codigo;
+  }
+}

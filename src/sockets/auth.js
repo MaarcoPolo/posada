@@ -29,7 +29,7 @@ export function autenticarSocket(ctx) {
 
     if (auth.rol === 'admin') {
       const u = usuarioDesdeCookie(ctx.db, ctx.config, socket.handshake.headers.cookie);
-      if (!u || u.rol !== 'admin' || u.debe_cambiar_password) return next(rechazo());
+      if (!u || u.rol !== 'admin') return next(rechazo());
       const p = ctx.db.prepare('SELECT id FROM posadas WHERE id = ? AND admin_id = ?').get(auth.posadaId, u.id);
       if (!p) return next(rechazo());
       socket.data = { rol: 'admin', posadaId: p.id, usuarioId: u.id };

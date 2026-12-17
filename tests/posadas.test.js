@@ -29,7 +29,8 @@ describe('posadas', () => {
     assert.equal(p.maxInvitados, 60);
     assert.match(p.slug, /^[a-km-np-z2-9]{10}$/);
     assert.equal(p.urlInvitado, `http://localhost:3000/p/${p.slug}`);
-    assert.ok(p.urlTv.includes(`?k=${p.tvKey}`));
+    assert.match(p.tvCodigo, /^\d{4}$/);
+    assert.equal(p.urlTv, `http://localhost:3000/tv/${p.tvCodigo}`);
 
     // Título personalizado y de vuelta al de por defecto dejándolo vacío.
     let r = await ana.patch(`/api/posadas/${p.id}`).send({ titulo: 'Los Óscar de la Ofi' });
@@ -133,12 +134,16 @@ describe('posadas', () => {
     assert.equal((await ctl('volar')).status, 400);
   });
 
-  test('regenerar código cambia el slug; regenerar TV cambia la llave', async () => {
+  test('regenerar código cambia el slug; regenerar TV cambia la llave y el código', async () => {
     const p = await crearPosada(ana);
     const r1 = await ana.post(`/api/posadas/${p.id}/regenerar-codigo`);
     assert.notEqual(r1.body.posada.slug, p.slug);
     const r2 = await ana.post(`/api/posadas/${p.id}/regenerar-tv`);
     assert.notEqual(r2.body.posada.tvKey, p.tvKey);
+    const canjear = (codigo) => request(env.app).post('/api/publico/tv').send({ codigo });
+    assert.equal((await canjear(p.tvCodigo)).status, 404);
+    const acceso = await canjear(r2.body.posada.tvCodigo);
+    assert.deepEqual(acceso.body, { slug: r2.body.posada.slug, key: r2.body.posada.tvKey });
     assert.equal(r2.body.posada.slug, r1.body.posada.slug);
   });
 

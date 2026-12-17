@@ -13,7 +13,7 @@ Idioma de toda la interfaz: **español de México**. Zona horaria: **America/Mex
 | **Dueño (owner)** | Dueño del servidor. Único que crea cuentas de admin, restablece contraseñas, activa/desactiva admins, ve y **borra** posadas, y configura su número de WhatsApp de contacto. | Usuario + contraseña. Se crea en el primer arranque desde variables de entorno (`OWNER_USUARIO`, `OWNER_PASSWORD`, `OWNER_NOMBRE`). Solo existe uno. |
 | **Admin** | Anfitrión de posadas. Crea y configura sus posadas, categorías y QR, y controla la votación y la ceremonia. **No** puede registrarse solo ni borrar posadas. | Usuario + contraseña (cuenta creada por el dueño). JWT en cookie httpOnly. |
 | **Invitado** | Persona en la posada. Se registra libremente con su nombre (+ selfie opcional) escaneando el QR. Pertenece a **una sola posada**. Vota y es nominado. | Token aleatorio por dispositivo, ligado a la posada. |
-| **Pantalla TV** | Vista de solo lectura para proyectar. | URL con llave secreta de la posada (`tv_key`). Sin login. |
+| **Pantalla TV** | Vista de solo lectura para proyectar. | Dirección corta `/tv` + código de 4 números de la posada (`tv_codigo`). Sin login. |
 
 Reglas:
 - Cada posada tiene exactamente **un admin dueño**. Un admin puede tener varias posadas.
@@ -22,9 +22,9 @@ Reglas:
 
 ### 1.1 Gestión de cuentas (sin correo)
 - No hay registro público de admins ni recuperación por email.
-- El dueño crea un admin con: nombre, usuario, teléfono (opcional). El sistema genera una **contraseña temporal** legible (ej. `Nieve-Ponche-4821`) que se muestra **una sola vez** con un botón "Copiar" y un botón "Enviar por WhatsApp" (`https://wa.me/<telefono>?text=<mensaje prellenado con usuario y contraseña temporal y URL de acceso>`).
-- "Restablecer contraseña" (dueño) genera una nueva temporal del mismo modo.
-- Con contraseña temporal, el admin queda obligado a **cambiarla en su primer inicio de sesión** (`debe_cambiar_password`).
+- El dueño crea un admin con: nombre, usuario, teléfono (opcional). El sistema genera una **contraseña fácil** de dictar y teclear (ej. `ponche4821`) que se muestra **una sola vez** con un botón "Copiar" y un botón "Enviar por WhatsApp" (`https://wa.me/<telefono>?text=<mensaje prellenado con usuario, contraseña y URL de acceso>`).
+- "Restablecer contraseña" (dueño) genera una nueva del mismo modo.
+- El admin entra directo con esa contraseña: **no se le obliga a cambiarla** (la cuenta solo se usa lo que dura la posada). Si quiere, puede cambiarla desde el menú de cuenta (mínimo 6 caracteres).
 - En la pantalla de login del admin: enlace "¿Olvidaste tu contraseña?" → mensaje "Contacta al administrador del sistema" con botón de WhatsApp hacia el **número de contacto configurado por el dueño** (`wa.me` con mensaje prellenado: "Hola, necesito restablecer mi contraseña de Los Premios de la Posada. Mi usuario es: ").
 - El número de contacto se edita en el panel del dueño (sección Configuración), se valida como número mexicano/E.164 y se guarda en la tabla `configuracion`.
 - El dueño puede desactivar un admin (no puede iniciar sesión; sus posadas siguen existiendo).
@@ -130,11 +130,13 @@ Validaciones:
 - **Tarjeta imprimible** con el QR y los datos de la posada (título, fecha, hora, lugar, anfitrión, mensaje), con marco decorativo del tema y la instrucción "Escanea para unirte y votar 📱". Tamaños: media carta y para mostrar en pantalla. Se imprime o se guarda como PDF desde el navegador (CSS `@media print`).
 - Descargas: QR en **PNG** (1024 px) y **SVG**.
 - **"Regenerar código"** (solo en `borrador` o `registro`): cambia el `slug` e invalida el QR anterior, con confirmación de advertencia.
-- El panel muestra también la **URL de la TV** (con `tv_key`) con botón copiar y botón "Regenerar llave de TV".
+- El panel muestra también la **dirección corta de la TV** (`/tv`) y su **código de 4 números** en grande, con botón copiar y botón "Cambiar código" (cambia `tv_codigo` y `tv_key`, y desconecta las pantallas abiertas).
 
 ---
 
-## 6. Pantalla TV (`/tv/{slug}?k={tv_key}`)
+## 6. Pantalla TV (`/tv`)
+**Acceso pensado para un control remoto:** `/tv` muestra un teclado numérico grande (flechas + OK, teclas numéricas o puntero) para escribir el código de 4 números. También funcionan `/tv/{codigo}` y la dirección larga `/tv/{slug}?k={tv_key}`. El código se canjea por `slug` + `tv_key`, y queda la dirección larga en el navegador para que recargar no lo vuelva a pedir. Al entrar con el teclado, la pantalla se enciende sola (no pide el botón "Encender"). Máximo 10 códigos equivocados cada 15 min por IP.
+
 Diseñada para verse a 3–5 m en 1080p y 4K (tipografía con `clamp()`/`vw`, texto base ≥ 2.2vw). Fondo oscuro nocturno con nieve animada.
 
 Al abrir: botón grande **"🔔 Encender la posada"** (activa sonido, pantalla completa y Wake Lock; es necesario por las políticas de autoplay). Control discreto de silencio/volumen en una esquina.
@@ -240,15 +242,15 @@ posada-premios/
 │  ├─ admin/index.html  owner/index.html  tv/index.html  p/index.html
 └─ tests/
 ```
-Rutas de páginas: `/` (landing), `/admin`, `/owner`, `/tv/:slug`, `/p/:slug` (Express sirve el HTML correspondiente y el JS lee el slug de la URL).
+Rutas de páginas: `/` (landing), `/admin`, `/owner`, `/tv`, `/tv/:codigo`, `/p/:slug` (Express sirve el HTML correspondiente y el JS lee el slug de la URL).
 
 ### 9.3 Modelo de datos (SQLite)
 ```sql
 usuarios(id, rol TEXT CHECK(rol IN ('owner','admin')), usuario TEXT UNIQUE, nombre, telefono,
-         password_hash, debe_cambiar_password INTEGER, activo INTEGER, sesion_version INTEGER,
+         password_hash, debe_cambiar_password INTEGER /* en desuso */, activo INTEGER, sesion_version INTEGER,
          creado_en, ultimo_acceso)   -- sesion_version va en el JWT; se incrementa al restablecer/desactivar
 configuracion(clave TEXT PRIMARY KEY, valor TEXT)            -- whatsapp_contacto, etc.
-posadas(id, admin_id → usuarios ON DELETE RESTRICT, slug UNIQUE, tv_key, nombre, titulo, anio,
+posadas(id, admin_id → usuarios ON DELETE RESTRICT, slug UNIQUE, tv_key, tv_codigo UNIQUE, nombre, titulo, anio,
         fecha, hora, lugar, anfitrion, mensaje_bienvenida, tema, qr_config TEXT(JSON),
         timer_segundos, permitir_autovoto, max_invitados,
         estado CHECK(estado IN ('borrador','registro','votacion','ceremonia','finalizada')),
@@ -270,7 +272,7 @@ votos(id, posada_id → posadas ON DELETE CASCADE, categoria_id → categorias O
 
 ### 9.4 API REST (JSON, prefijo `/api`)
 - **Auth**: `POST /auth/login`, `POST /auth/logout`, `POST /auth/cambiar-password`, `GET /auth/yo`.
-- **Público**: `GET /publico/contacto` (número de WhatsApp para "olvidé mi contraseña").
+- **Público**: `GET /publico/contacto` (número de WhatsApp para "olvidé mi contraseña"), `POST /publico/tv` (`{ codigo }` → `{ slug, key }`).
 - **Dueño** (`rol=owner`): `GET|POST /owner/admins`, `PATCH /owner/admins/:id` (nombre, teléfono, activo), `POST /owner/admins/:id/restablecer-password`, `GET /owner/posadas`, `DELETE /owner/posadas/:id`, `GET|PUT /owner/configuracion`.
 - **Admin** (solo sus posadas): `GET|POST /posadas`, `GET|PATCH /posadas/:id`, `POST /posadas/:id/regenerar-codigo`, `POST /posadas/:id/regenerar-tv`, `GET /posadas/:id/qr.png`, `GET /posadas/:id/qr.svg`, CRUD `/posadas/:id/categorias` + `PUT /posadas/:id/categorias/orden`, `GET /categorias/sugerencias`, `GET /posadas/:id/invitados`, `PATCH /posadas/:id/invitados/:invId` (nombre, ausente), `DELETE /posadas/:id/invitados/:invId` (solo en registro), `DELETE /posadas/:id/invitados/:invId/foto`, `POST /posadas/:id/invitados/:invId/reingreso` (genera código de reingreso), `POST /posadas/:id/control` con `{ accion }`: `abrir_registro | pausar_registro | iniciar_votacion | forzar_cierre | omitir_categoria | agregar_tiempo | ceremonia_siguiente | ceremonia_anterior | ceremonia_auto | finalizar`.
 - **Invitado** (`/p/:slug`): `GET /p/:slug` (datos públicos + estado), `POST /p/:slug/registro` (multipart: nombre + foto opcional → token), `POST /p/:slug/foto` (cambiar selfie, con token), `GET /p/:slug/yo` (con token), `POST /p/:slug/reingreso` (`{ codigo }` → token nuevo), `GET /p/:slug/mis-premios` (en `finalizada`).
@@ -295,7 +297,7 @@ El token del invitado viaja en el header `Authorization: Bearer <token>` (REST) 
 - Toda la lógica de estado vive en servicios del servidor; las rutas y los sockets solo la invocan y luego difunden los snapshots.
 
 ### 9.6 Seguridad y validación
-- Contraseñas con bcrypt (costo 12); contraseña de admin mínima de 10 caracteres.
+- Contraseñas con bcrypt (costo 12); contraseña elegida por el admin de mínimo 6 caracteres; `OWNER_PASSWORD` de mínimo 10.
 - JWT HS256 (`JWT_SECRET` ≥ 32 caracteres, validado al arrancar), expiración de 12 h, cookie `httpOnly`, `secure` en producción, `SameSite=Lax`.
 - Rate limit de login: 5 intentos / 15 min por usuario + IP. Mensajes de error genéricos ("Usuario o contraseña incorrectos").
 - Middleware de autorización por rol y de **propiedad de la posada** en cada ruta de admin; responder 404 (no 403) para posadas ajenas.
@@ -334,7 +336,7 @@ TZ=America/Mexico_City
 ---
 
 ## 10. Pruebas obligatorias (node:test)
-1. Login, cambio obligatorio de contraseña temporal y bloqueo de un admin desactivado.
+1. Login, entrada directa con la contraseña generada, cambio voluntario y bloqueo de un admin desactivado.
 2. Un admin no puede leer ni modificar la posada de otro (404).
 3. Solo el dueño puede crear admins, restablecer contraseñas y borrar posadas (el borrado elimina en cascada y borra las fotos).
 4. Título por defecto con el año en curso.

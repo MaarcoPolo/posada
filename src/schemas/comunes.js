@@ -41,5 +41,5 @@ export const usuario = z
 
 export const passwordNueva = z
   .string()
-  .min(10, 'La contraseña debe tener al menos 10 caracteres')
+  .min(6, 'La contraseña debe tener al menos 6 caracteres')
   .max(128, 'La contraseña es demasiado larga');

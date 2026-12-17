@@ -36,7 +36,7 @@ describe('panel del dueño', () => {
     assert.equal(res.status, 201);
     assert.equal(res.body.admin.nombre, 'Luis Pérez');
     assert.equal(res.body.admin.telefono, '525512345678');
-    assert.ok(res.body.passwordTemporal.length >= 10);
+    assert.match(res.body.password, /^[a-z]+\d{4}$/);
 
     const lista = await owner.get('/api/owner/admins');
     const luis = lista.body.admins.find((a) => a.usuario === 'luis.perez');
@@ -44,7 +44,7 @@ describe('panel del dueño', () => {
     assert.equal(luis.posadas, 0);
     const texto = JSON.stringify(lista.body);
     assert.ok(!texto.includes('password_hash'));
-    assert.ok(!texto.includes(res.body.passwordTemporal));
+    assert.ok(!texto.includes(res.body.password));
   });
 
   test('usuario duplicado (sin importar mayúsculas) responde 409', async () => {
@@ -66,17 +66,16 @@ describe('panel del dueño', () => {
     }
   });
 
-  test('restablecer contraseña: genera otra temporal, obliga a cambiarla y cierra sus sesiones', async () => {
+  test('restablecer contraseña: genera otra y cierra sus sesiones', async () => {
     const { admin, password, agente } = await crearAdminListo(env.app);
     const res = await owner.post(`/api/owner/admins/${admin.id}/restablecer-password`);
     assert.equal(res.status, 200);
-    assert.equal(res.body.admin.debeCambiarPassword, true);
 
     assert.equal((await agente.get('/api/auth/yo')).status, 401);
     const vieja = await request(env.app).post('/api/auth/login').send({ usuario: admin.usuario, password });
     assert.equal(vieja.status, 401);
-    const nueva = await entrar(env.app, admin.usuario, res.body.passwordTemporal);
-    assert.equal((await nueva.get('/api/posadas')).body.codigo, 'DEBE_CAMBIAR_PASSWORD');
+    const nueva = await entrar(env.app, admin.usuario, res.body.password);
+    assert.equal((await nueva.get('/api/posadas')).status, 200);
   });
 
   test('restablecer o editar un id que no es admin responde 404', async () => {

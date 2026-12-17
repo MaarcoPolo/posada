@@ -2,21 +2,16 @@ import bcrypt from 'bcryptjs';
 import { randomInt } from 'node:crypto';
 import { ErrorHttp, conflicto, invalido, noEncontrado } from './errores.js';
 
-// Palabras sin acentos ni ñ para que se puedan teclear en cualquier teclado.
+// Palabras cortas, sin acentos ni ñ, fáciles de dictar y de teclear en cualquier teclado.
 const PALABRAS = [
-  'Nieve', 'Ponche', 'Pinata', 'Estrella', 'Posada', 'Villancico', 'Esfera', 'Canela', 'Tamal', 'Bunuelo',
-  'Pastora', 'Reno', 'Campana', 'Farol', 'Velita', 'Aguinaldo', 'Colacion', 'Tejocote', 'Guayaba', 'Cascabel',
-  'Belen', 'Lucero', 'Abeto', 'Muerdago', 'Regalo', 'Chocolate', 'Rosca', 'Pastorela', 'Nochebuena', 'Turron',
-  'Pino', 'Escarcha', 'Trineo', 'Galleta', 'Baston', 'Corona', 'Angel', 'Juguete', 'Calceta', 'Guirnalda',
-  'Atole', 'Champurrado', 'Cohete', 'Bengala', 'Luces', 'Manta', 'Mazapan', 'Ponchera',
+  'nieve', 'ponche', 'estrella', 'posada', 'esfera', 'canela', 'tamal', 'reno', 'campana', 'farol',
+  'velita', 'regalo', 'rosca', 'pino', 'trineo', 'galleta', 'corona', 'angel', 'juguete', 'atole',
+  'cohete', 'luces', 'romeritos', 'guayaba', 'lucero', 'mazapan',
 ];
 
-/** Contraseña temporal legible, p. ej. "Nieve-Ponche-4821". */
-export function generarPasswordTemporal() {
-  const a = PALABRAS[randomInt(PALABRAS.length)];
-  let b = PALABRAS[randomInt(PALABRAS.length)];
-  while (b === a) b = PALABRAS[randomInt(PALABRAS.length)];
-  return `${a}-${b}-${String(randomInt(10000)).padStart(4, '0')}`;
+/** Contraseña fácil de dictar, p. ej. "ponche4821". El límite de intentos del login evita que la adivinen. */
+export function generarPassword() {
+  return `${PALABRAS[randomInt(PALABRAS.length)]}${String(randomInt(10000)).padStart(4, '0')}`;
 }
 
 /** Representación segura para la API: nunca incluye el hash. */
@@ -28,7 +23,6 @@ export function usuarioPublico(u) {
     nombre: u.nombre,
     telefono: u.telefono,
     activo: !!u.activo,
-    debeCambiarPassword: !!u.debe_cambiar_password,
     creadoEn: u.creado_en,
     ultimoAcceso: u.ultimo_acceso,
   };
@@ -65,7 +59,7 @@ export async function cambiarPassword(db, costo, id, actual, nueva) {
   const hash = await bcrypt.hash(nueva, costo);
   // Subir sesion_version cierra cualquier otra sesión abierta con la contraseña anterior.
   db.prepare(
-    'UPDATE usuarios SET password_hash = ?, debe_cambiar_password = 0, sesion_version = sesion_version + 1 WHERE id = ?',
+    'UPDATE usuarios SET password_hash = ?, sesion_version = sesion_version + 1 WHERE id = ?',
   ).run(hash, id);
   return obtenerUsuario(db, id);
 }
@@ -87,16 +81,16 @@ function obtenerAdmin(db, id) {
 }
 
 export async function crearAdmin(db, costo, { nombre, usuario, telefono }) {
-  const passwordTemporal = generarPasswordTemporal();
-  const hash = await bcrypt.hash(passwordTemporal, costo);
+  const password = generarPassword();
+  const hash = await bcrypt.hash(password, costo);
   try {
     const { lastInsertRowid } = db
       .prepare(
-        `INSERT INTO usuarios (rol, usuario, nombre, telefono, password_hash, debe_cambiar_password)
-         VALUES ('admin', ?, ?, ?, ?, 1)`,
+        `INSERT INTO usuarios (rol, usuario, nombre, telefono, password_hash)
+         VALUES ('admin', ?, ?, ?, ?)`,
       )
       .run(usuario, nombre, telefono ?? null, hash);
-    return { admin: usuarioPublico(obtenerUsuario(db, lastInsertRowid)), passwordTemporal };
+    return { admin: usuarioPublico(obtenerUsuario(db, lastInsertRowid)), password };
   } catch (e) {
     if (e.code === 'SQLITE_CONSTRAINT_UNIQUE') throw conflicto('Ese usuario ya existe, elige otro', 'USUARIO_DUPLICADO');
     throw e;
@@ -122,10 +116,10 @@ export function actualizarAdmin(db, id, cambios) {
 
 export async function restablecerPassword(db, costo, id) {
   obtenerAdmin(db, id);
-  const passwordTemporal = generarPasswordTemporal();
-  const hash = await bcrypt.hash(passwordTemporal, costo);
+  const password = generarPassword();
+  const hash = await bcrypt.hash(password, costo);
   db.prepare(
-    'UPDATE usuarios SET password_hash = ?, debe_cambiar_password = 1, sesion_version = sesion_version + 1 WHERE id = ?',
+    'UPDATE usuarios SET password_hash = ?, sesion_version = sesion_version + 1 WHERE id = ?',
   ).run(hash, id);
-  return { admin: usuarioPublico(obtenerUsuario(db, id)), passwordTemporal };
+  return { admin: usuarioPublico(obtenerUsuario(db, id)), password };
 }

@@ -46,12 +46,11 @@ function tarjetaAdmin(a) {
       h('span', { class: 'iniciales', 'aria-hidden': 'true' }, iniciales(a.nombre)),
       h('div', {}, h('p', { class: 'persona-nombre', text: a.nombre }), h('p', { class: 'persona-usuario', text: `@${a.usuario}` })),
     ),
-    (!a.activo || a.debeCambiarPassword) &&
+    !a.activo &&
       h(
         'div',
         { class: 'persona-chips' },
-        !a.activo && h('span', { class: 'chip apagado' }, '⛔ Desactivado'),
-        a.debeCambiarPassword && h('span', { class: 'chip alerta' }, '🔑 Contraseña temporal'),
+        h('span', { class: 'chip apagado' }, '⛔ Desactivado'),
       ),
     h(
       'p',
@@ -118,7 +117,7 @@ function dialogoAdmin(admin) {
     !editar &&
       h('p', {
         class: 'texto-suave',
-        text: 'Le generaremos una contraseña temporal que podrás copiar o mandarle por WhatsApp.',
+        text: 'Le generaremos una contraseña fácil que podrás copiar o mandarle por WhatsApp.',
       }),
     h('label', { class: 'campo' }, h('span', { text: 'Nombre' }), nombre),
     h(
@@ -158,7 +157,7 @@ function dialogoAdmin(admin) {
         } else {
           const r = await post('/api/owner/admins', datos);
           dlg.close();
-          mostrarPasswordTemporal(r, 'nuevo');
+          mostrarPassword(r, 'nuevo');
         }
       });
       cargarAdmins();
@@ -172,22 +171,22 @@ function dialogoAdmin(admin) {
   nombre.focus();
 }
 
-/** La contraseña temporal solo se muestra aquí, una vez. */
-function mostrarPasswordTemporal({ admin, passwordTemporal }, motivo) {
+/** La contraseña solo se muestra aquí, una vez. */
+function mostrarPassword({ admin, password }, motivo) {
   const url = location.origin;
   const saludo =
     motivo === 'nuevo'
       ? `¡Hola ${admin.nombre}! 🎄\nYa tienes tu cuenta en Los Premios de la Posada.`
       : `¡Hola ${admin.nombre}! 🎄\nTe restablecimos la contraseña de Los Premios de la Posada.`;
-  const mensaje = `${saludo}\n\nEntra en: ${url}\nUsuario: ${admin.usuario}\nContraseña temporal: ${passwordTemporal}\n\nAl entrar te pediremos elegir tu propia contraseña.`;
+  const mensaje = `${saludo}\n\nEntra en: ${url}\nUsuario: ${admin.usuario}\nContraseña: ${password}`;
 
   const dlg = abrirDialogo(
     [
       h('h2', { text: motivo === 'nuevo' ? '🎉 ¡Admin creado!' : '🔑 Contraseña restablecida' }),
       h('dl', { class: 'datos-acceso' }, h('dt', { text: 'Nombre' }), h('dd', { text: admin.nombre }), h('dt', { text: 'Usuario' }), h('dd', { text: admin.usuario })),
-      h('p', { text: 'Contraseña temporal:' }),
-      h('code', { class: 'clave-temporal' }, passwordTemporal),
-      h('p', { class: 'aviso aviso-info', text: '⚠️ Solo se muestra esta vez. Cópiala o envíala ahora; al entrar le pediremos cambiarla.' }),
+      h('p', { text: 'Contraseña:' }),
+      h('code', { class: 'clave-acceso' }, password),
+      h('p', { class: 'aviso aviso-info', text: '⚠️ Solo se muestra esta vez. Cópiala o envíala ahora. Si se pierde, puedes generar otra.' }),
       h(
         'div',
         { class: 'dialogo-acciones' },
@@ -217,20 +216,20 @@ function mostrarPasswordTemporal({ admin, passwordTemporal }, motivo) {
         h('button', { class: 'boton primario', type: 'button', on: { click: () => dlg.close() } }, 'Listo'),
       ),
     ],
-    { cerrable: false, etiqueta: 'Contraseña temporal' },
+    { cerrable: false, etiqueta: 'Contraseña' },
   );
 }
 
 async function restablecer(a) {
   const ok = await confirmar({
     titulo: `¿Restablecer la contraseña de ${a.nombre}?`,
-    mensaje: 'Se generará una contraseña temporal nueva y se cerrarán sus sesiones abiertas. La actual dejará de funcionar.',
+    mensaje: 'Se generará una contraseña nueva y se cerrarán sus sesiones abiertas. La actual dejará de funcionar.',
     aceptar: 'Restablecer',
     peligro: true,
   });
   if (!ok) return;
   try {
-    mostrarPasswordTemporal(await post(`/api/owner/admins/${a.id}/restablecer-password`), 'restablecer');
+    mostrarPassword(await post(`/api/owner/admins/${a.id}/restablecer-password`), 'restablecer');
     cargarAdmins();
   } catch (e) {
     manejarError(e);

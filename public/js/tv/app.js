@@ -1,14 +1,15 @@
-// Pantalla TV: /tv/:slug?k=<llave>
+// Pantalla TV: /tv (pide el código), /tv/<código de 4 números> o la dirección larga anterior, /tv/:slug?k=<llave>
 import { $, h } from '../lib/dom.js';
 import { mantenerDespierta } from '../lib/despierta.js';
 import { iniciarNieve } from '../lib/nieve.js';
 import { sfx } from '../lib/sfx.js';
 import { conectarPosada } from '../lib/socket.js';
+import { canjearCodigo, esCodigo, pedirCodigo } from './codigo.js';
 import { CON_MUSICA, ESCENAS_EXTRA } from './escenas.js';
 import { escenaLobby } from './lobby.js';
 
-const slug = location.pathname.split('/')[2] ?? '';
-const key = new URLSearchParams(location.search).get('k') ?? '';
+const ruta = location.pathname.split('/')[2] ?? '';
+const llave = new URLSearchParams(location.search).get('k') ?? '';
 const contenedor = $('#escena');
 
 iniciarNieve($('.nieve'), { densidad: 1.2 });
@@ -18,11 +19,10 @@ let escena = null;
 let tipo = null;
 let estadoActual = null;
 const ctx = { conexion: null };
-let sinAcceso = false; // tras "llave cambiada" o "posada borrada" el aviso ya no se reemplaza
+let sinAcceso = false; // tras "posada borrada" el aviso ya no se reemplaza
 
-function avisoTv(emoji, titulo, texto, definitivo = false) {
-  if (sinAcceso) return;
-  sinAcceso = definitivo;
+function avisoTv(emoji, titulo, texto) {
+  sinAcceso = true;
   escena?.destruir?.();
   escena = null;
   tipo = null;
@@ -53,7 +53,7 @@ btnMusica.addEventListener('click', () => {
 });
 pintarControles();
 
-$('#btn-encender').addEventListener('click', async () => {
+async function encender() {
   $('#encender').hidden = true;
   await sfx.activar();
   sfx.tocar('campanita');
@@ -64,7 +64,8 @@ $('#btn-encender').addEventListener('click', async () => {
     /* sin pantalla completa */
   }
   if (CON_MUSICA.has(estadoActual)) sfx.iniciarMusica();
-});
+}
+$('#btn-encender').addEventListener('click', encender);
 
 // Doble clic: alternar pantalla completa.
 document.addEventListener('dblclick', () => {
@@ -74,14 +75,15 @@ document.addEventListener('dblclick', () => {
 
 // ---------- Conexión ----------
 
-if (!/^[a-z0-9]{10}$/.test(slug) || !key) {
-  avisoTv('🔑', 'Falta la llave de la pantalla', 'Abre la dirección de la TV que aparece en el panel del anfitrión (pestaña "QR y TV").');
-} else {
+function conectar({ slug, key }) {
+  // Con la llave en la dirección, recargar la página no vuelve a pedir el código.
+  history.replaceState(null, '', `/tv/${slug}?k=${encodeURIComponent(key)}`);
   ctx.conexion = conectarPosada({
     auth: { rol: 'tv', slug, key },
     alEstado(snap) {
       document.documentElement.dataset.tema = snap.posada.tema;
       document.title = `📺 ${snap.posada.titulo}`;
+      const primero = estadoActual === null;
       estadoActual = snap.estado;
       const crear = ESCENAS[snap.estado];
       if (crear !== tipo) {
@@ -91,6 +93,8 @@ if (!/^[a-z0-9]{10}$/.test(slug) || !key) {
         contenedor.replaceChildren(escena.raiz);
       }
       escena.actualizar(snap);
+      // Si entró con el teclado, "encender" corrió antes de saber el estado: la música empieza aquí.
+      if (primero && $('#encender').hidden && CON_MUSICA.has(estadoActual)) sfx.iniciarMusica();
     },
     eventos: {
       'invitado:nuevo': (inv) => escena?.invitadoNuevo?.(inv),
@@ -98,12 +102,38 @@ if (!/^[a-z0-9]{10}$/.test(slug) || !key) {
       'categoria:transicion': (datos) => escena?.transicion?.(datos),
       'ceremonia:paso': (datos) => escena?.pasoCeremonia?.(datos),
       'posada:redirigir': ({ slug: nuevo }) => location.replace(`/tv/${nuevo}?k=${encodeURIComponent(key)}`),
-      'tv:llave-cambiada': () =>
-        avisoTv('🔑', 'Esta pantalla ya no tiene acceso', 'El anfitrión generó una llave nueva. Abre la dirección nueva desde su panel.', true),
-      'posada:borrada': () => avisoTv('🎄', 'Esta posada ya no existe', '¡Gracias por celebrar con nosotros!', true),
+      'posada:borrada': () => avisoTv('🎄', 'Esta posada ya no existe', '¡Gracias por celebrar con nosotros!'),
     },
-    alRechazo: () => avisoTv('🔑', 'No pudimos abrir la pantalla', 'La dirección no es válida o la llave cambió. Cópiala de nuevo desde el panel del anfitrión.'),
+    // Llave cambiada o dirección vieja: se pide el código de nuevo.
+    alRechazo: () => !sinAcceso && abrirConTeclado('Esta pantalla ya no tiene acceso. Escribe el código que aparece en el panel.'),
     alConexion: (ok) => ($('#reconectando').hidden = ok),
   });
   ctx.ahora = () => ctx.conexion.ahora();
 }
+
+async function abrirConTeclado(error) {
+  $('#encender').hidden = true;
+  $('#reconectando').hidden = true;
+  escena?.destruir?.();
+  escena = null;
+  tipo = null;
+  estadoActual = null;
+  history.replaceState(null, '', '/tv');
+  const acceso = await pedirCodigo(contenedor, error);
+  contenedor.replaceChildren();
+  conectar(acceso);
+  // Teclear el código ya cuenta como interacción: se enciende sin pedir otro clic.
+  encender();
+}
+
+async function abrirConCodigo(codigo) {
+  try {
+    conectar(await canjearCodigo(codigo));
+  } catch (e) {
+    abrirConTeclado(e.message);
+  }
+}
+
+if (llave) conectar({ slug: ruta, key: llave });
+else if (esCodigo(ruta)) abrirConCodigo(ruta);
+else abrirConTeclado();

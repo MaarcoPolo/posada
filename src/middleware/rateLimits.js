@@ -18,3 +18,15 @@ export function limiteLogin() {
     handler: responder('Demasiados intentos 🥶 Espera unos minutos y vuelve a intentar.'),
   });
 }
+
+/** Código de la TV: son solo 4 dígitos, así que se permiten 10 errores cada 15 min por IP. */
+export function limiteCodigoTv() {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    skipSuccessfulRequests: true,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: responder('Demasiados códigos equivocados 🥶 Espera unos minutos y vuelve a intentar.'),
+  });
+}

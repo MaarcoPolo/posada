@@ -91,7 +91,6 @@ export function iniciarSockets(ctx, servidorHttp) {
   });
 
   ev.on('posada:tv-regenerada', (posadaId) => {
-    io.to(sala(posadaId, 'tv')).emit('tv:llave-cambiada');
     io.in(sala(posadaId, 'tv')).disconnectSockets(true);
   });
 

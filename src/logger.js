@@ -5,7 +5,7 @@ export function crearLogger(config) {
     level: config.logLevel,
     base: undefined,
     redact: {
-      paths: ['password', 'nueva', 'actual', 'token', 'passwordTemporal', '*.password', '*.token', 'headers.cookie', 'headers.authorization'],
+      paths: ['password', 'nueva', 'actual', 'token', '*.password', '*.token', 'headers.cookie', 'headers.authorization'],
       censor: '[oculto]',
     },
   });

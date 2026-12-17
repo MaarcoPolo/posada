@@ -3,13 +3,15 @@ import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { validar } from '../middleware/validate.js';
+import { limiteCodigoTv } from '../middleware/rateLimits.js';
 import { subirFoto } from '../middleware/subidas.js';
 import * as s from '../schemas/invitados.js';
+import { codigoTv } from '../schemas/posadas.js';
 import { obtenerWhatsappContacto } from '../services/configuracion.js';
 import { misPremios } from '../services/ceremonia.js';
 import { conflicto, ErrorHttp, noEncontrado } from '../services/errores.js';
 import * as inv from '../services/invitados.js';
-import { obtenerPosadaPorSlug, posadaPublica, urlsPosada } from '../services/posadas.js';
+import { accesoTv, obtenerPosadaPorSlug, posadaPublica, urlsPosada } from '../services/posadas.js';
 import { leerQrConfig, qrSvg } from '../services/qr.js';
 import { sha256 } from '../services/tokens.js';
 
@@ -35,6 +37,9 @@ export function rutasPublico(ctx) {
   });
   r.get('/contacto', validar(), (req, res) => {
     res.json({ whatsapp: obtenerWhatsappContacto(ctx.db) });
+  });
+  r.post('/tv', limiteCodigoTv(), validar({ body: codigoTv }), (req, res) => {
+    res.set('Cache-Control', 'no-store').json(accesoTv(ctx.db, req.datos.body.codigo));
   });
   return r;
 }

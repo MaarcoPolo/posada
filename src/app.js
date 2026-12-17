@@ -97,7 +97,8 @@ export function crearApp(ctx) {
   app.get('/owner', pagina('owner/index.html'));
   app.get('/admin/tarjeta', pagina('admin/tarjeta.html'));
   app.get('/p/:slug', pagina('p/index.html'));
-  app.get('/tv/:slug', pagina('tv/index.html'));
+  app.get('/tv', pagina('tv/index.html'));
+  app.get('/tv/:codigo', pagina('tv/index.html'));
 
   app.use(manejadorErrores(logger, config));
   return app;

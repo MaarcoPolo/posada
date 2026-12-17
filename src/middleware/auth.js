@@ -35,11 +35,8 @@ export function usuarioDesdeCookie(db, config, cabeceraCookie) {
   return u;
 }
 
-/**
- * Exige sesión con alguno de los roles dados. Mientras el usuario tenga una contraseña temporal,
- * solo se permiten las rutas marcadas con permitirPasswordTemporal.
- */
-export function requiereSesion(ctx, { roles = ['owner', 'admin'], permitirPasswordTemporal = false } = {}) {
+/** Exige sesión con alguno de los roles dados. */
+export function requiereSesion(ctx, { roles = ['owner', 'admin'] } = {}) {
   return (req, res, next) => {
     const u = usuarioDesdeCookie(ctx.db, ctx.config, req.headers.cookie);
     if (!u) {
@@ -47,9 +44,6 @@ export function requiereSesion(ctx, { roles = ['owner', 'admin'], permitirPasswo
       throw new ErrorHttp(401, 'Tu sesión terminó, vuelve a entrar', 'SIN_SESION');
     }
     if (!roles.includes(u.rol)) throw new ErrorHttp(403, 'No tienes permiso para hacer eso', 'PROHIBIDO');
-    if (u.debe_cambiar_password && !permitirPasswordTemporal) {
-      throw new ErrorHttp(403, 'Primero cambia tu contraseña temporal', 'DEBE_CAMBIAR_PASSWORD');
-    }
     req.usuario = u;
     next();
   };

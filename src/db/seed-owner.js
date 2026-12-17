@@ -9,7 +9,7 @@ export function sembrarOwner(db, config, logger) {
   if (existe) return false;
   const { usuario, password, nombre } = config.owner;
   db.prepare(
-    "INSERT INTO usuarios (rol, usuario, nombre, password_hash, debe_cambiar_password) VALUES ('owner', ?, ?, ?, 0)",
+    "INSERT INTO usuarios (rol, usuario, nombre, password_hash) VALUES ('owner', ?, ?, ?)",
   ).run(usuario, nombre, bcrypt.hashSync(password, config.bcryptCosto));
   logger.info({ usuario }, 'Dueño creado desde las variables de entorno');
   return true;

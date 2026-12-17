@@ -8,12 +8,12 @@ Votaciones en vivo para posadas navideñas. Los invitados escanean un QR, se tom
 
 ## Cómo se usa una posada
 
-1. **Dueño o dueña del sistema**: entra en `/` con `OWNER_USUARIO` y llega al panel `/owner`. Ahí crea las cuentas de quienes organizan y puede restablecer contraseñas o desactivar cuentas.
+1. **Dueño o dueña del sistema**: entra en `/` con `OWNER_USUARIO` y llega al panel `/owner`. Ahí crea las cuentas de quienes organizan (con una contraseña fácil como `ponche4821`, que no hay que cambiar) y puede restablecer contraseñas o desactivar cuentas.
 2. **Quien organiza** (`/admin`):
    - Crea la posada y elige el tema y el máximo de invitados.
    - Arma las categorías. Hay 13 sugeridas, y cada una lleva un temporizador de 1 o 2 minutos.
    - Abre el registro.
-3. **TV** (pestaña *QR / TV*): abre en la tele el enlace con llave `/tv/{slug}?k=…` y presiona **Encender**. Con doble clic se pone en pantalla completa.
+3. **TV**: en el navegador de la tele abre `tu-dominio/tv` y escribe con el control remoto el **código de 4 números** que aparece en la pestaña *QR y TV*. Con doble clic se pone en pantalla completa.
 4. **Invitados**: escanean el QR de la tele y se registran con nombre y selfie.
 5. **Votación** (pestaña *En vivo*):
    - **Iniciar votación**: se necesitan al menos 3 invitados y 1 categoría.
@@ -253,7 +253,7 @@ Sin Docker es lo mismo: detén el servidor, vacía `DATA_DIR`, extrae el `.tar.g
 
 ## Seguridad, en corto
 
-- Sesión de admin en cookie `httpOnly` + `SameSite=Lax` (`Secure` en producción), con verificación de origen en cada petición que modifica datos. Contraseñas con bcrypt. Los tokens de invitado y los códigos de reingreso se guardan solo como hash SHA-256. La llave de la TV se puede regenerar desde *QR / TV* si se filtra el enlace.
+- Sesión de admin en cookie `httpOnly` + `SameSite=Lax` (`Secure` en producción), con verificación de origen en cada petición que modifica datos. Contraseñas con bcrypt. Los tokens de invitado y los códigos de reingreso se guardan solo como hash SHA-256. El código de la TV tiene 4 números, admite 10 errores cada 15 minutos por IP y se puede cambiar desde *QR y TV* si se filtra.
 - CSP estricta sin scripts ni estilos inline, Helmet y HSTS. Todo (fuentes, librerías y sonidos) se sirve desde el propio servidor.
 - Validación con Zod `.strict()` en cada ruta y cada evento de socket. Límites de tasa en login, registro y votos.
 - Cada operación de admin verifica que la posada le pertenezca (404 si no).

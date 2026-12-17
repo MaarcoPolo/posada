@@ -133,6 +133,98 @@
   color: var(--texto-suave);
 }
 
+/* ---------- Código de acceso ---------- */
+.codigo-tv {
+  place-self: center;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6vw;
+  max-width: 84vw;
+}
+.codigo-texto {
+  display: grid;
+  gap: 1.6vw;
+}
+.codigo-tv h1 {
+  font-size: 4vw;
+}
+.codigo-texto p {
+  color: var(--texto-suave);
+}
+.codigo-texto .codigo-error {
+  min-height: 2.8em;
+  color: var(--acento);
+  font-weight: 700;
+}
+.casillas {
+  display: flex;
+  gap: 1vw;
+}
+.casilla {
+  display: grid;
+  place-items: center;
+  width: 7vw;
+  height: 8.5vw;
+  border: 0.25vw solid var(--acento);
+  border-radius: 1vw;
+  background: var(--superficie);
+  font-size: 5vw;
+  font-weight: 800;
+}
+.teclado {
+  display: grid;
+  grid-template-columns: repeat(3, 8vw);
+  gap: 0.8vw;
+}
+.tecla {
+  height: 8vw;
+  border: 0.25vw solid transparent;
+  border-radius: 1vw;
+  background: var(--superficie-2);
+  color: inherit;
+  font: inherit;
+  font-size: 3.4vw;
+  font-weight: 800;
+  cursor: pointer;
+}
+.tecla:hover,
+.tecla:focus {
+  border-color: #fff;
+  outline: none;
+  background: var(--primario);
+}
+/* En un celular vertical se apilan. */
+@media (orientation: portrait) {
+  .codigo-tv {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+  .codigo-tv h1 {
+    font-size: 7vw;
+  }
+  .codigo-texto p {
+    font-size: 4vw;
+  }
+  .casillas {
+    justify-content: center;
+  }
+  .casilla {
+    width: 14vw;
+    height: 16vw;
+    font-size: 9vw;
+  }
+  .teclado {
+    grid-template-columns: repeat(3, 20vw);
+    gap: 2vw;
+  }
+  .tecla {
+    height: 16vw;
+    font-size: 8vw;
+  }
+}
+
 /* ---------- Lobby ---------- */
 .lobby {
   display: grid;

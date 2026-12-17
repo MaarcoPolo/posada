@@ -105,3 +105,7 @@ export const control = z.discriminatedUnion(
 export const borrarPosada = z.strictObject({
   confirmacion: z.string().max(80),
 });
+
+export const codigoTv = z.strictObject({
+  codigo: z.string().regex(/^\d{4}$/, 'El código de la pantalla son 4 números'),
+});

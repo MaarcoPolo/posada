@@ -1,7 +1,7 @@
 import { CONTRASTE_MINIMO, QR_DEFECTO, contraste, leerQrConfig } from './qr.js';
 import { borrarFotos } from './fotos.js';
 import { conflicto, invalido, noEncontrado } from './errores.js';
-import { cadenaAleatoria, tokenAleatorio } from './tokens.js';
+import { cadenaAleatoria, codigoTvUnico, tokenAleatorio } from './tokens.js';
 
 export const ESTADOS = ['borrador', 'registro', 'votacion', 'ceremonia', 'finalizada'];
 export const ANTES_DE_VOTAR = new Set(['borrador', 'registro']);
@@ -33,7 +33,7 @@ export function obtenerPosadaDeAdmin(db, adminId, id) {
 export function urlsPosada(config, p) {
   return {
     urlInvitado: `${config.publicUrl}/p/${p.slug}`,
-    urlTv: `${config.publicUrl}/tv/${p.slug}?k=${p.tv_key}`,
+    urlTv: `${config.publicUrl}/tv/${p.tv_codigo}`,
   };
 }
 
@@ -87,6 +87,7 @@ export function posadaParaAdmin(ctx, p) {
     estado: p.estado,
     slug: p.slug,
     tvKey: p.tv_key,
+    tvCodigo: p.tv_codigo,
     ...urlsPosada(ctx.config, p),
     totales: totales(ctx.db, p.id),
     creadoEn: p.creado_en,
@@ -105,13 +106,14 @@ export function crearPosada(ctx, adminId, { nombre }) {
   const { db, config } = ctx;
   const { lastInsertRowid } = db
     .prepare(
-      `INSERT INTO posadas (admin_id, slug, tv_key, nombre, anio, qr_config, max_invitados)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO posadas (admin_id, slug, tv_key, tv_codigo, nombre, anio, qr_config, max_invitados)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       adminId,
       slugUnico(db),
       tokenAleatorio(24),
+      codigoTvUnico(db),
       nombre,
       anioActual(config.zonaHoraria),
       JSON.stringify(QR_DEFECTO),
@@ -188,8 +190,17 @@ export function regenerarCodigo(ctx, p) {
 }
 
 export function regenerarLlaveTv(ctx, p) {
-  ctx.db.prepare('UPDATE posadas SET tv_key = ?, actualizado_en = ? WHERE id = ?').run(tokenAleatorio(24), Date.now(), p.id);
+  ctx.db
+    .prepare('UPDATE posadas SET tv_key = ?, tv_codigo = ?, actualizado_en = ? WHERE id = ?')
+    .run(tokenAleatorio(24), codigoTvUnico(ctx.db), Date.now(), p.id);
   return obtenerPosada(ctx.db, p.id);
+}
+
+/** Canjea el código de 4 dígitos por las credenciales con las que la TV abre su socket. */
+export function accesoTv(db, codigo) {
+  const p = db.prepare('SELECT slug, tv_key FROM posadas WHERE tv_codigo = ?').get(codigo);
+  if (!p) throw noEncontrado('Ese código no existe 🤔 Revísalo en el panel, pestaña "QR y TV".');
+  return { slug: p.slug, key: p.tv_key };
 }
 
 /** borrador → registro */

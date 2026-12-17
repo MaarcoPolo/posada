@@ -158,6 +158,7 @@ export function pestanaQr(panel, editor) {
   // ---------- Enlace, tarjeta y TV ----------
   const urlInvitado = h('code', { class: 'url-caja' });
   const urlTv = h('code', { class: 'url-caja' });
+  const codigoTv = h('code', { class: 'clave-acceso codigo-grande' });
   const abrirInvitado = h('a', { class: 'boton contorno chico', target: '_blank', rel: 'noopener' }, '↗️ Abrir');
   const abrirTv = h('a', { class: 'boton contorno chico', target: '_blank', rel: 'noopener' }, '📺 Abrir pantalla');
   const accionesCodigo = h('div', { class: 'acciones' });
@@ -165,7 +166,9 @@ export function pestanaQr(panel, editor) {
   function pintarEnlaces() {
     urlInvitado.textContent = p().urlInvitado;
     abrirInvitado.href = p().urlInvitado;
-    urlTv.textContent = p().urlTv;
+    // Sin https:// ni código: es lo que se teclea en la tele.
+    urlTv.textContent = p().urlTv.replace(/^https?:\/\//, '').replace(/\/\d+$/, '');
+    codigoTv.textContent = p().tvCodigo;
     abrirTv.href = p().urlTv;
     reemplazar(
       accionesCodigo,
@@ -232,9 +235,10 @@ export function pestanaQr(panel, editor) {
     h('h3', { text: '📺 Pantalla (TV)' }),
     h('p', {
       class: 'texto-suave',
-      text: 'Abre esta dirección en la tele o en una compu conectada a ella. Lleva una llave secreta: no la compartas con los invitados.',
+      text: 'En el navegador de la tele escribe esta dirección y luego el código. No compartas el código con los invitados.',
     }),
     urlTv,
+    codigoTv,
     h(
       'div',
       { class: 'acciones' },
@@ -249,23 +253,23 @@ export function pestanaQr(panel, editor) {
             click: async (e) => {
               const boton = e.currentTarget;
               const ok = await confirmar({
-                titulo: '¿Regenerar la llave de la TV?',
-                mensaje: 'Las pantallas abiertas con la dirección anterior se desconectarán y tendrás que abrir la nueva.',
-                aceptar: 'Regenerar llave',
+                titulo: '¿Cambiar el código de la TV?',
+                mensaje: 'Las pantallas abiertas se desconectarán y tendrás que escribir en ellas el código nuevo.',
+                aceptar: 'Cambiar código',
                 peligro: true,
               });
               if (!ok) return;
               try {
                 await ocupado(boton, async () => editor.actualizar((await post(`/api/posadas/${p().id}/regenerar-tv`)).posada));
                 pintarEnlaces();
-                toast('Llave nueva lista 🔑', 'exito');
+                toast('Código nuevo listo 🔑', 'exito');
               } catch (err) {
                 manejarError(err);
               }
             },
           },
         },
-        '🔑 Regenerar llave',
+        '🔑 Cambiar código',
       ),
     ),
   );

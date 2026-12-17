@@ -22,7 +22,7 @@ export function rutasAuth(ctx) {
     res.status(204).end();
   });
 
-  const conSesion = requiereSesion(ctx, { permitirPasswordTemporal: true });
+  const conSesion = requiereSesion(ctx);
 
   r.get('/yo', conSesion, validar(), (req, res) => {
     res.json({ usuario: usuarioPublico(req.usuario) });

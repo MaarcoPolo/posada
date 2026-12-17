@@ -44,42 +44,35 @@ describe('autenticación', () => {
     assert.equal(res.status, 400);
   });
 
-  test('admin con contraseña temporal debe cambiarla antes de usar el panel', async () => {
-    const { admin, passwordTemporal } = await crearAdmin(env.app);
-    assert.match(passwordTemporal, /^[A-Za-z]+-[A-Za-z]+-\d{4}$/);
-    assert.equal(admin.debeCambiarPassword, true);
+  test('el admin entra directo con su contraseña y puede cambiarla si quiere', async () => {
+    const { admin, password } = await crearAdmin(env.app);
+    assert.match(password, /^[a-z]+\d{4}$/);
 
-    const agente = await entrar(env.app, admin.usuario, passwordTemporal);
-    // Puede consultar quién es, pero no usar el panel.
-    const yo = await agente.get('/api/auth/yo');
-    assert.equal(yo.body.usuario.debeCambiarPassword, true);
-    const bloqueado = await agente.get('/api/posadas');
-    assert.equal(bloqueado.status, 403);
-    assert.equal(bloqueado.body.codigo, 'DEBE_CAMBIAR_PASSWORD');
+    const agente = await entrar(env.app, admin.usuario, password);
+    assert.equal((await agente.get('/api/posadas')).status, 200);
 
     // Contraseña actual equivocada, nueva demasiado corta y nueva igual a la actual se rechazan.
     const malActual = await agente
       .post('/api/auth/cambiar-password')
       .send({ actual: 'otra-cosa-1234', nueva: 'Nueva-Clave-123' });
     assert.equal(malActual.status, 400);
-    const corta = await agente.post('/api/auth/cambiar-password').send({ actual: passwordTemporal, nueva: 'corta' });
+    const corta = await agente.post('/api/auth/cambiar-password').send({ actual: password, nueva: 'corta' });
     assert.equal(corta.status, 400);
     const igual = await agente
       .post('/api/auth/cambiar-password')
-      .send({ actual: passwordTemporal, nueva: passwordTemporal });
+      .send({ actual: password, nueva: password });
     assert.equal(igual.status, 400);
 
-    // Otra sesión abierta con la contraseña temporal queda invalidada tras el cambio.
-    const otraSesion = await entrar(env.app, admin.usuario, passwordTemporal);
+    // Otra sesión abierta con la contraseña anterior queda invalidada tras el cambio.
+    const otraSesion = await entrar(env.app, admin.usuario, password);
 
-    const ok = await agente.post('/api/auth/cambiar-password').send({ actual: passwordTemporal, nueva: 'Nueva-Clave-123' });
+    const ok = await agente.post('/api/auth/cambiar-password').send({ actual: password, nueva: 'Nueva-Clave-123' });
     assert.equal(ok.status, 200);
-    assert.equal(ok.body.usuario.debeCambiarPassword, false);
     assert.equal((await agente.get('/api/posadas')).status, 200);
     assert.equal((await otraSesion.get('/api/auth/yo')).status, 401);
 
-    // La temporal ya no sirve; la nueva sí.
-    const vieja = await request(env.app).post('/api/auth/login').send({ usuario: admin.usuario, password: passwordTemporal });
+    // La anterior ya no sirve; la nueva sí.
+    const vieja = await request(env.app).post('/api/auth/login').send({ usuario: admin.usuario, password });
     assert.equal(vieja.status, 401);
     await entrar(env.app, admin.usuario, 'Nueva-Clave-123');
   });

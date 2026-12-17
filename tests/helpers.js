@@ -51,7 +51,7 @@ export async function entrar(app, usuario, password) {
   return agente;
 }
 
-/** Crea un admin como dueño y devuelve sus datos y su contraseña temporal. */
+/** Crea un admin como dueño y devuelve sus datos y su contraseña. */
 export async function crearAdmin(app, datos = {}) {
   const owner = await entrar(app, OWNER.usuario, OWNER.password);
   const res = await owner
@@ -61,13 +61,10 @@ export async function crearAdmin(app, datos = {}) {
   return { ...res.body, owner };
 }
 
-/** Crea un admin que ya cambió su contraseña temporal; devuelve su agente con sesión. */
-export async function crearAdminListo(app, password = 'Mi-Clave-Segura-2026') {
-  const { admin, passwordTemporal, owner } = await crearAdmin(app);
-  const agente = await entrar(app, admin.usuario, passwordTemporal);
-  const res = await agente.post('/api/auth/cambiar-password').send({ actual: passwordTemporal, nueva: password });
-  if (res.status !== 200) throw new Error(`No se pudo cambiar la contraseña: ${res.body.error}`);
-  return { admin, password, agente, owner };
+/** Crea un admin y devuelve también su agente con sesión. */
+export async function crearAdminListo(app) {
+  const { admin, password, owner } = await crearAdmin(app);
+  return { admin, password, owner, agente: await entrar(app, admin.usuario, password) };
 }
 
 /** Crea una posada con el agente de un admin y devuelve su representación. */
